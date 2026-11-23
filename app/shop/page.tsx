@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { categories as fallbackCategories, type Category, type Product } from "@/data/products";
+import { categories as fallbackCategories, type Category, type ProductCardData } from "@/data/products";
 import { ProductCard } from "@/components/product-card";
 import { useI18n } from "@/components/locale-provider";
-import { fetchCatalogProducts } from "@/lib/catalog-client";
 
 const ALL = "all";
 
@@ -23,9 +22,10 @@ function ShopContent() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductCardData[]>([]);
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [productsLoadFailed, setProductsLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [categories, setCategories] = useState<Category[]>(fallbackCategories);
 
   const category = searchParams.get("category") || ALL;
@@ -33,7 +33,22 @@ function ShopContent() {
   const sort = searchParams.get("sort") || "featured";
 
   useEffect(() => {
-    fetchCatalogProducts().then(setProducts).catch(() => setProductsLoadFailed(true)).finally(() => setProductsLoaded(true));
+    let cancelled = false;
+    fetch("/api/products/cards", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) throw new Error(`Product list request failed: ${response.status}`);
+      const data = await response.json() as { items?: ProductCardData[] };
+      if (!Array.isArray(data.items)) throw new Error("Product list response is invalid.");
+      if (!cancelled) setProducts(data.items);
+    }).catch((error: unknown) => {
+      console.error("Could not load shop products:", error);
+      if (!cancelled) setProductsLoadFailed(true);
+    }).finally(() => {
+      if (!cancelled) setProductsLoaded(true);
+    });
+    return () => { cancelled = true; };
+  }, [loadAttempt]);
+
+  useEffect(() => {
     fetch("/api/categories").then(async (response) => {
       const data = await response.json() as { items?: Category[] };
       if (response.ok && data.items) setCategories(data.items);
@@ -78,7 +93,8 @@ function ShopContent() {
       <div className="product-grid">
         {filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
       </div>
-      {productsLoaded && productsLoadFailed ? <p className="error-box" role="alert">{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p> : null}
+      {!productsLoaded ? <p className="muted" role="status">{t("Cargando productos...")}</p> : null}
+      {productsLoaded && productsLoadFailed ? <div className="error-box" role="alert"><p>{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p><button className="ghost-button" type="button" onClick={() => { setProductsLoaded(false); setProductsLoadFailed(false); setLoadAttempt((attempt) => attempt + 1); }}>{t("Reintentar")}</button></div> : null}
       {productsLoaded && !productsLoadFailed && filteredProducts.length === 0 ? (
         <div className="empty-state">
           <p className="muted">

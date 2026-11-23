@@ -99,6 +99,7 @@ const translations: Record<string, Partial<Record<Locale, string>>> = {
   "Precio: menor a mayor": { en: "Price: low to high", zh: "价格：从低到高" },
   "Precio: mayor a menor": { en: "Price: high to low", zh: "价格：从高到低" },
   "No pudimos cargar los productos. Inténtalo de nuevo más tarde.": { en: "We couldn't load the products. Please try again later.", zh: "无法加载商品，请稍后重试。" },
+  "Reintentar": { en: "Try again", zh: "重试" },
   "No encontramos productos con estos filtros. Prueba otra selección.": { en: "No products match these filters. Try another selection.", zh: "没有符合这些筛选条件的商品，请尝试其他选项。" },
   "Estamos preparando nuestro catálogo. Si buscas algo en particular, estamos aquí para ayudarte.": { en: "We're preparing our catalog. If you're looking for something in particular, we're here to help.", zh: "我们的商品目录正在准备中。如您正在寻找特定商品，欢迎联系我们。" },
   "Estamos preparando la selección destacada. Mientras tanto, puedes explorar toda la tienda.": { en: "We're preparing our featured selection. In the meantime, explore the full shop.", zh: "精选商品正在准备中，您可以先浏览全部商品。" },

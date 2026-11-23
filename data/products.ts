@@ -38,6 +38,8 @@ export type Product = {
   limited?: boolean;
 };
 
+export type ProductCardData = Pick<Product, "id" | "databaseId" | "slug" | "name" | "category" | "price" | "createdAt" | "oldPrice" | "badge" | "shortDescription" | "translations" | "sizes" | "image" | "stock" | "featured">;
+
 export const categories: Category[] = [
   {
     slug: "hogar",

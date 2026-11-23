@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { formatPrice, type Product } from "@/data/products";
+import { formatPrice, type ProductCardData } from "@/data/products";
 import { useCart } from "@/components/cart-provider";
 import { useI18n } from "@/components/locale-provider";
 import { translateProductField } from "@/lib/i18n";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product }: { product: ProductCardData }) {
   const { t, locale } = useI18n();
   const { addToCart } = useCart();
   const isOutOfStock = product.stock.toLowerCase().includes("agotado");
