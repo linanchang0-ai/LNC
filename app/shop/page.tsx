@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categories as fallbackCategories, type Category, type ProductCardData } from "@/data/products";
 import { ProductCard } from "@/components/product-card";
 import { useI18n } from "@/components/locale-provider";
 
 const ALL = "all";
+const PAGE_SIZE = 24;
+
+type CardsResponse = {
+  items?: ProductCardData[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  hasMore?: boolean;
+};
 
 function buildQuery(next: { category: string; price: string; sort: string }) {
   const params = new URLSearchParams();
@@ -18,35 +27,87 @@ function buildQuery(next: { category: string; price: string; sort: string }) {
   return query ? `/shop?${query}` : "/shop";
 }
 
+function buildCardsUrl(options: { page: number; category: string; price: string; sort: string }) {
+  const params = new URLSearchParams({ page: String(options.page), pageSize: String(PAGE_SIZE) });
+  if (options.category !== ALL) params.set("category", options.category);
+  if (options.price !== ALL) params.set("price", options.price);
+  if (options.sort !== "featured") params.set("sort", options.sort);
+  return `/api/products/cards?${params.toString()}`;
+}
+
+function dedupeCards(list: ProductCardData[]): ProductCardData[] {
+  const seen = new Set<string>();
+  const result: ProductCardData[] = [];
+  for (const item of list) {
+    const key = String(item.databaseId ?? item.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
+async function requestCards(url: string): Promise<{ items: ProductCardData[]; total: number; hasMore: boolean }> {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Product list request failed: ${response.status}`);
+  const data = await response.json() as CardsResponse;
+  if (!Array.isArray(data.items)) throw new Error("Product list response is invalid.");
+  return {
+    items: data.items,
+    total: Number(data.total ?? data.items.length),
+    hasMore: Boolean(data.hasMore),
+  };
+}
+
 function ShopContent() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<ProductCardData[]>([]);
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [productsLoadFailed, setProductsLoadFailed] = useState(false);
-  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [items, setItems] = useState<ProductCardData[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const [categories, setCategories] = useState<Category[]>(fallbackCategories);
+  const requestRef = useRef(0);
 
   const category = searchParams.get("category") || ALL;
   const price = searchParams.get("price") || ALL;
   const sort = searchParams.get("sort") || "featured";
+  const hasActiveFilters = category !== ALL || price !== ALL;
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/products/cards", { cache: "no-store" }).then(async (response) => {
-      if (!response.ok) throw new Error(`Product list request failed: ${response.status}`);
-      const data = await response.json() as { items?: ProductCardData[] };
-      if (!Array.isArray(data.items)) throw new Error("Product list response is invalid.");
-      if (!cancelled) setProducts(data.items);
-    }).catch((error: unknown) => {
-      console.error("Could not load shop products:", error);
-      if (!cancelled) setProductsLoadFailed(true);
-    }).finally(() => {
-      if (!cancelled) setProductsLoaded(true);
-    });
-    return () => { cancelled = true; };
-  }, [loadAttempt]);
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    setLoading(true);
+    setLoadFailed(false);
+    setMoreFailed(false);
+    setLoadingMore(false);
+    setItems([]);
+    setTotal(0);
+    setHasMore(false);
+    setPage(1);
+
+    requestCards(buildCardsUrl({ page: 1, category, price, sort }))
+      .then((result) => {
+        if (requestRef.current !== requestId) return;
+        setItems(dedupeCards(result.items));
+        setTotal(result.total);
+        setHasMore(result.hasMore);
+      })
+      .catch((error: unknown) => {
+        if (requestRef.current !== requestId) return;
+        console.error("Could not load shop products:", error);
+        setLoadFailed(true);
+      })
+      .finally(() => {
+        if (requestRef.current === requestId) setLoading(false);
+      });
+  }, [category, price, sort, reloadToken]);
 
   useEffect(() => {
     fetch("/api/categories").then(async (response) => {
@@ -55,25 +116,31 @@ function ShopContent() {
     }).catch(() => undefined);
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || !hasMore) return;
+    const requestId = requestRef.current;
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const result = await requestCards(buildCardsUrl({ page: page + 1, category, price, sort }));
+      if (requestRef.current !== requestId) return;
+      setItems((current) => dedupeCards([...current, ...result.items]));
+      setTotal(result.total);
+      setPage(page + 1);
+      setHasMore(result.hasMore);
+    } catch (error: unknown) {
+      if (requestRef.current !== requestId) return;
+      console.error("Could not load more shop products:", error);
+      setMoreFailed(true);
+    } finally {
+      if (requestRef.current === requestId) setLoadingMore(false);
+    }
+  }, [category, price, sort, page, hasMore, loading, loadingMore]);
+
   const updateFilters = (next: Partial<{ category: string; price: string; sort: string }>) => {
     const merged = { category, price, sort, ...next };
     router.replace(buildQuery(merged), { scroll: false });
   };
-
-  const filteredProducts = products
-    .filter((product) => category === ALL || product.category === category)
-    .filter((product) => {
-      if (price === "under-2000") return product.price < 2000;
-      if (price === "2000-5000") return product.price >= 2000 && product.price <= 5000;
-      if (price === "over-5000") return product.price > 5000;
-      return true;
-    })
-    .sort((first, second) => {
-      if (sort === "price-low") return first.price - second.price;
-      if (sort === "price-high") return second.price - first.price;
-      if (sort === "newest") return String(second.id).localeCompare(String(first.id));
-      return Number(Boolean(second.featured)) - Number(Boolean(first.featured));
-    });
 
   return (
     <div className="container-shell" style={{ padding: "24px 0 40px" }}>
@@ -91,18 +158,36 @@ function ShopContent() {
       </div>
 
       <div className="product-grid">
-        {filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+        {items.map((product) => <ProductCard key={product.databaseId ?? product.id} product={product} />)}
       </div>
-      {!productsLoaded ? <p className="muted" role="status">{t("Cargando productos...")}</p> : null}
-      {productsLoaded && productsLoadFailed ? <div className="error-box" role="alert"><p>{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p><button className="ghost-button" type="button" onClick={() => { setProductsLoaded(false); setProductsLoadFailed(false); setLoadAttempt((attempt) => attempt + 1); }}>{t("Reintentar")}</button></div> : null}
-      {productsLoaded && !productsLoadFailed && filteredProducts.length === 0 ? (
+
+      {loading ? <p className="muted" role="status">{t("Cargando productos...")}</p> : null}
+
+      {!loading && loadFailed ? (
+        <div className="error-box" role="alert">
+          <p>{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p>
+          <button className="ghost-button" type="button" onClick={() => setReloadToken((token) => token + 1)}>{t("Reintentar")}</button>
+        </div>
+      ) : null}
+
+      {!loading && !loadFailed && items.length > 0 && hasMore ? (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, marginTop: 24 }}>
+          <button className="ghost-button" type="button" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? t("Cargando más productos...") : t("Cargar más productos")}
+          </button>
+          <p className="muted" role="status">{`${items.length} / ${total}`}</p>
+          {moreFailed ? <p className="muted" role="alert">{t("No pudimos cargar más productos. Inténtalo de nuevo.")}</p> : null}
+        </div>
+      ) : null}
+
+      {!loading && !loadFailed && items.length === 0 ? (
         <div className="empty-state">
           <p className="muted">
-            {products.length === 0
-              ? t("Estamos preparando nuestro catálogo. Si buscas algo en particular, estamos aquí para ayudarte.")
-              : t("No encontramos productos con estos filtros. Prueba otra selección.")}
+            {hasActiveFilters
+              ? t("No encontramos productos con estos filtros. Prueba otra selección.")
+              : t("Estamos preparando nuestro catálogo. Si buscas algo en particular, estamos aquí para ayudarte.")}
           </p>
-          {products.length === 0 ? <Link href="/contact" className="ghost-button">{t("Contactar al equipo")}</Link> : null}
+          {hasActiveFilters ? null : <Link href="/contact" className="ghost-button">{t("Contactar al equipo")}</Link>}
         </div>
       ) : null}
     </div>

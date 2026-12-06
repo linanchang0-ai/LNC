@@ -57,7 +57,9 @@ Para administrar el carrusel de inicio, ejecuta también la migración `20261022
 
 Para ordenar las categorías, aplica la migración `20261120110000_add_category_order.sql`. En el panel de productos, las flechas de cada categoría guardan el mismo orden para la tienda y el panel; las categorías nuevas se agregan al final.
 
-El catálogo público obtiene todos los productos publicados en páginas de la base de datos, sin limitarse a los primeros 1.000 resultados. Los productos en borrador permanecen visibles únicamente en el panel.
+La tienda carga el catálogo por lotes de 24 tarjetas. `GET /api/products/cards` acepta `page`, `pageSize`, `category`, `price` y `sort`; filtra, ordena y cuenta en la base de datos, y devuelve `items`, `total`, `page`, `pageSize` y `hasMore`. La página pide el siguiente lote solo al pulsar «Cargar más productos», sin recargar ni volver a descargar lo ya visible.
+
+El catálogo se lee en páginas de la base de datos, sin limitarse a los primeros 1.000 resultados. Los productos en borrador permanecen visibles únicamente en el panel.
 La tienda solicita solo los datos necesarios para las tarjetas; si la carga falla, permite volver a intentarla sin recargar la página.
 
 La página de inicio muestra hasta 30 productos publicados que estén marcados como destacados en el panel.

@@ -1,4 +1,4 @@
-import { categories as fallbackCategories, products, type Category, type Product } from "@/data/products";
+import { categories as fallbackCategories, products, type Category, type Product, type ProductCardData } from "@/data/products";
 import { createAdminDataClient } from "@/lib/admin-auth";
 import { sortCategoriesForDisplay } from "@/lib/category-order";
 import { normalizeProductTranslations } from "@/lib/product-translations";
@@ -158,6 +158,197 @@ export async function getCatalogProducts(options?: { fresh?: boolean }): Promise
     productsCache = null;
     throw error;
   }
+}
+
+export type CatalogSort = "featured" | "newest" | "price-low" | "price-high";
+export type CatalogPriceFilter = "under-2000" | "2000-5000" | "over-5000";
+
+export type CatalogCardQuery = {
+  page?: number;
+  pageSize?: number;
+  category?: string | null;
+  price?: CatalogPriceFilter | null;
+  sort?: CatalogSort | null;
+};
+
+export type CatalogCardPage = {
+  items: ProductCardData[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+};
+
+export const DEFAULT_CATALOG_PAGE_SIZE = 24;
+const MAX_CATALOG_PAGE_SIZE = 60;
+
+type CardRow = {
+  id: string;
+  slug: string;
+  name: string;
+  category: Product["category"];
+  price: number;
+  old_price: number | null;
+  short_description: string | null;
+  translations?: unknown;
+  size_options?: string[] | null;
+  stock?: string | null;
+  inventory_quantity?: number | null;
+  image_url?: string | null;
+  gallery?: string[] | null;
+  featured?: boolean | null;
+  created_at: string;
+};
+
+const CARD_COLUMNS = [
+  "id",
+  "slug",
+  "name",
+  "category",
+  "price",
+  "old_price",
+  "short_description",
+  "translations",
+  "size_options",
+  "stock",
+  "inventory_quantity",
+  "image_url",
+  "gallery",
+  "featured",
+  "created_at",
+];
+
+function buildColumnSelection(columns: string[]): string {
+  return columns.join(", ");
+}
+
+// 旧库可能缺少 translations 或 size_options，按「全量 → 去翻译 → 去尺码 → 都去」逐级回退。
+const CARD_SELECTIONS = [
+  buildColumnSelection(CARD_COLUMNS),
+  buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "translations")),
+  buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "size_options")),
+  buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "translations" && column !== "size_options")),
+];
+
+function mapCardRow(row: CardRow): ProductCardData {
+  const fallback = products.find((product) => product.slug === row.slug);
+  const gallery = row.gallery ?? [];
+  const inventory = row.inventory_quantity;
+  return {
+    id: row.id,
+    databaseId: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: row.category,
+    price: Number(row.price),
+    createdAt: row.created_at,
+    oldPrice: row.old_price === null || row.old_price === undefined ? undefined : Number(row.old_price),
+    badge: fallback?.badge,
+    shortDescription: row.short_description ?? "",
+    translations: normalizeProductTranslations(row.translations) ?? undefined,
+    sizes: row.size_options ?? [],
+    image: row.image_url || gallery[0] || "",
+    stock: inventory === null || inventory === undefined
+      ? (row.stock ?? "")
+      : inventory === 0 ? "Agotado" : inventory <= 5 ? "Pocas unidades" : "En stock",
+    featured: Boolean(row.featured),
+  };
+}
+
+function paginateDemoCards(query: Required<Pick<CatalogCardQuery, "page" | "pageSize">> & {
+  category: string | null;
+  price: CatalogPriceFilter | null;
+  sort: CatalogSort;
+}): CatalogCardPage {
+  const { page, pageSize, category, price, sort } = query;
+  const from = (page - 1) * pageSize;
+  const filtered = products
+    .filter((product) => !category || product.category === category)
+    .filter((product) => {
+      if (price === "under-2000") return product.price < 2000;
+      if (price === "2000-5000") return product.price >= 2000 && product.price <= 5000;
+      if (price === "over-5000") return product.price > 5000;
+      return true;
+    })
+    .sort((first, second) => {
+      if (sort === "price-low") return first.price - second.price;
+      if (sort === "price-high") return second.price - first.price;
+      if (sort === "newest") return String(second.createdAt ?? "").localeCompare(String(first.createdAt ?? ""));
+      return Number(Boolean(second.featured)) - Number(Boolean(first.featured));
+    });
+  const cards = filtered.slice(from, from + pageSize).map((product) => ({
+    id: product.id,
+    databaseId: product.databaseId,
+    slug: product.slug,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    createdAt: product.createdAt,
+    oldPrice: product.oldPrice,
+    badge: product.badge,
+    shortDescription: product.shortDescription,
+    translations: product.translations,
+    sizes: product.sizes,
+    image: product.image,
+    stock: product.stock,
+    featured: Boolean(product.featured),
+  }));
+  return {
+    items: cards,
+    total: filtered.length,
+    page,
+    pageSize,
+    hasMore: from + cards.length < filtered.length,
+  };
+}
+
+export async function getCatalogProductCards(query: CatalogCardQuery = {}): Promise<CatalogCardPage> {
+  const page = Math.max(1, Math.floor(Number(query.page) || 1));
+  const requestedSize = Math.floor(Number(query.pageSize) || DEFAULT_CATALOG_PAGE_SIZE);
+  const pageSize = Math.min(MAX_CATALOG_PAGE_SIZE, Math.max(1, requestedSize));
+  const category = query.category?.trim() || null;
+  const price = query.price ?? null;
+  const sort = query.sort ?? "featured";
+  const from = (page - 1) * pageSize;
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return paginateDemoCards({ page, pageSize, category, price, sort });
+  }
+
+  const orders: { column: string; ascending: boolean }[] =
+    sort === "price-low" ? [{ column: "price", ascending: true }]
+      : sort === "price-high" ? [{ column: "price", ascending: false }]
+        : sort === "newest" ? [{ column: "created_at", ascending: false }]
+          : [{ column: "featured", ascending: false }];
+  if (sort !== "newest") orders.push({ column: "created_at", ascending: true });
+  orders.push({ column: "id", ascending: sort !== "newest" });
+
+  const runPage = (selection: string) => {
+    let request = supabase.from("products").select(selection, { count: "exact" }).eq("is_published", true);
+    if (category) request = request.eq("category", category);
+    if (price === "under-2000") request = request.lt("price", 2000);
+    else if (price === "2000-5000") request = request.gte("price", 2000).lte("price", 5000);
+    else if (price === "over-5000") request = request.gt("price", 5000);
+    for (const order of orders) request = request.order(order.column, { ascending: order.ascending });
+    return request.range(from, from + pageSize - 1);
+  };
+
+  let selectionIndex = 0;
+  let result = await runPage(CARD_SELECTIONS[selectionIndex]);
+  while (result.error?.code === "42703" && selectionIndex < CARD_SELECTIONS.length - 1) {
+    selectionIndex += 1;
+    result = await runPage(CARD_SELECTIONS[selectionIndex]);
+  }
+  if (result.error) {
+    console.error("Failed to load catalog product page:", result.error);
+    throw new Error("Failed to load catalog products.");
+  }
+
+  const rows = (result.data ?? []) as unknown as CardRow[];
+  const items = rows.map(mapCardRow);
+  const total = result.count ?? from + items.length;
+  return { items, total, page, pageSize, hasMore: from + items.length < total };
 }
 
 export async function getCatalogPopularProductIds(): Promise<{ ids: string[]; available: boolean }> {
