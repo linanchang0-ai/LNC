@@ -36,9 +36,10 @@ export function Footer() {
           <h3 className="footer-title">{t("Tienda")}</h3>
           <div className="footer-links">
             <Link href="/shop">{t("Comprar todo")}</Link>
-            <Link href="/shop">{t("Novedades")}</Link>
-            <Link href="/shop">{t("Más vendidos")}</Link>
-            <Link href="/shop">{t("Colecciones")}</Link>
+            <Link href="/equipos">{t("Equipos")}</Link>
+            <Link href="/ligas">{t("Ligas")}</Link>
+            <Link href="/#productos-destacados">{t("Más vendidos")}</Link>
+            <Link href="/#featured-collection">{t("Colecciones")}</Link>
           </div>
         </div>
 

@@ -40,6 +40,12 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
+  // Verificación de Search Console / Bing Webmaster: basta con definir la variable de entorno
+  // (GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION) en Vercel y volver a desplegar.
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+  },
   formatDetection: { telephone: false },
 };
 

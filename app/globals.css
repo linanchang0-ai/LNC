@@ -4409,3 +4409,346 @@ th {
   }
 
 }
+
+/* ── Páginas de equipo y liga (SEO / navegación por club) ───────────────── */
+
+.breadcrumbs {
+  padding: 18px 0 6px;
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.breadcrumbs a {
+  color: var(--muted-text);
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  color: var(--accent);
+}
+
+.breadcrumbs [aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.breadcrumb-separator {
+  color: rgba(13, 27, 61, 0.28);
+}
+
+.team-page {
+  padding-bottom: 48px;
+}
+
+.team-hero {
+  padding: 8px 0 20px;
+}
+
+.team-hero h1 {
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-top: 10px;
+}
+
+.team-hero p {
+  max-width: 68ch;
+}
+
+.team-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 108px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.team-facts strong {
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+
+.team-facts span {
+  color: var(--muted-text);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.facets-block {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.facet-row {
+  display: grid;
+  gap: 8px;
+}
+
+.facet-heading {
+  margin: 0;
+  color: var(--muted-text);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.facet-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.facet-chip span {
+  color: var(--muted-text);
+  font-weight: 500;
+}
+
+.facet-chip-plain {
+  font-weight: 500;
+}
+
+.team-index,
+.team-related,
+.team-faq {
+  margin: 32px 0 0;
+}
+
+.team-index-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.team-index-head a {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-grid a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.link-grid a:hover {
+  border-color: rgba(13, 27, 61, 0.32);
+  transform: translateY(-1px);
+}
+
+.link-grid span {
+  color: var(--muted-text);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.team-faq dl {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.team-faq dl > div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.team-faq dt {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.team-faq dd {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.team-related-more {
+  margin: 22px 0 0;
+  color: var(--muted-text);
+  font-size: 0.85rem;
+}
+
+.team-related-more a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.league-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.league-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+}
+
+.league-card h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.league-card h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.league-card h2 a:hover {
+  color: var(--accent);
+}
+
+.league-card p {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.league-card-meta {
+  font-weight: 600;
+  color: var(--text) !important;
+  font-size: 0.8rem;
+}
+
+.league-card-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.league-card-teams a {
+  color: var(--muted-text);
+  text-decoration: none;
+}
+
+.league-card-teams a:hover {
+  color: var(--accent);
+}
+
+.league-card .secondary-button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.product-team-link {
+  margin: 26px 0 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  font-size: 0.9rem;
+}
+
+.product-team-link a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .team-facts li {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  .link-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .league-cards {
+    grid-template-columns: 1fr;
+  }
+}

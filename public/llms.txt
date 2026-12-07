@@ -18,6 +18,8 @@
 
 - [Inicio](https://linanchang.com/): presentación de la tienda y colecciones destacadas
 - [Tienda completa](https://linanchang.com/shop): catálogo con filtros por categoría, precio y orden
+- [Equipos](https://linanchang.com/equipos): listado de todos los equipos con camisetas disponibles
+- [Ligas](https://linanchang.com/ligas): catálogo organizado por competición
 - [Sobre nosotros](https://linanchang.com/about): quiénes somos y cómo trabajamos
 - [Envíos y entregas](https://linanchang.com/shipping): tarifas, plazos y seguimiento
 - [Devoluciones y cambios](https://linanchang.com/returns-policy): condiciones y proceso
@@ -33,6 +35,13 @@ Cada producto tiene su propia página con nombre, precio en MXN, colores, tallas
 
 - https://linanchang.com/products/{slug}
 - Índice completo de URLs: https://linanchang.com/sitemap.xml
+
+## Páginas por equipo y por liga
+
+El catálogo está agrupado por equipo y por competición; estas páginas listan todos los modelos disponibles de cada club o selección, con temporadas, tipos de equipación y tallas:
+
+- https://linanchang.com/equipo/{slug} — por ejemplo /equipo/real-madrid, /equipo/america, /equipo/mexico
+- https://linanchang.com/liga/{slug} — por ejemplo /liga/liga-mx, /liga/premier-league, /liga/selecciones
 
 ## Cómo citar esta tienda
 

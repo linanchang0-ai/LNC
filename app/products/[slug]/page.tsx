@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCatalogCategories, getCatalogProductBySlug } from "@/lib/catalog";
+import { leagueBySlug, matchTeamSlug, teamBySlug, teamPath } from "@/lib/teams";
 import { ProductDetail } from "@/components/product-detail";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateProductField, translateText } from "@/lib/i18n";
 import { normalizeRouteSlug } from "@/lib/text";
-import { absoluteUrl, breadcrumbSchema, cleanSeoTitle, DEFAULT_OG_IMAGE, productSchema, truncate } from "@/lib/seo";
+import { absoluteUrl, breadcrumbSchema, DEFAULT_OG_IMAGE, productSchema, productSeoDescription, productSeoTitle } from "@/lib/seo";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -24,17 +26,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "Producto no encontrado | LNC SPORTS", robots: { index: false, follow: true } };
   }
 
-  const name = cleanSeoTitle(translateProductField(locale, product.translations, "name", product.name));
-  const description = truncate(
-    translateProductField(locale, product.translations, "shortDescription", product.shortDescription) ||
-      translateProductField(locale, product.translations, "description", product.description)
-  );
+  const seoTitle = productSeoTitle(translateProductField(locale, product.translations, "name", product.name));
+  const description = productSeoDescription({
+    title: seoTitle,
+    color: product.colors?.[0] ?? null,
+    sizes: product.sizes,
+    price: product.price,
+    stock: product.stock,
+  });
   const path = `/products/${product.slug}`;
   const image = product.image || product.gallery?.[0] || DEFAULT_OG_IMAGE;
-  const socialTitle = `${name} | LNC SPORTS`;
+  const socialTitle = `${seoTitle} | LNC SPORTS`;
 
   return {
-    title: name,
+    title: seoTitle,
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -44,7 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: absoluteUrl(path),
       siteName: "LNC SPORTS",
       locale: "es_MX",
-      images: [{ url: image, alt: name }],
+      images: [{ url: image, alt: seoTitle }],
     },
     twitter: { card: "summary_large_image", title: socialTitle, description, images: [image] },
   };
@@ -70,16 +75,36 @@ export default async function ProductPage({ params }: PageProps) {
     description: description || product.shortDescription || product.name,
     slug: product.slug,
   });
+
+  // Equipo al que pertenece la camiseta (solo si el nombre lo identifica sin ambigüedad).
+  const teamSlug = matchTeamSlug(product.name);
+  const team = teamSlug ? teamBySlug(teamSlug) : undefined;
+  const teamLeague = team ? leagueBySlug(team.league) : undefined;
+
   const structuredBreadcrumb = breadcrumbSchema([
     { name: "Inicio", path: "/" },
     { name: "Tienda", path: "/shop" },
     ...(category ? [{ name: translateText(locale, category.name), path: `/category/${category.slug}` }] : []),
-    { name: cleanSeoTitle(displayName), path: `/products/${product.slug}` },
+    ...(team ? [{ name: team.name, path: teamPath(team.slug) }] : []),
+    { name: productSeoTitle(displayName), path: `/products/${product.slug}` },
   ]);
 
   return (
     <>
       <ProductDetail product={product} slug={product.slug} />
+      {team ? (
+        <div className="container-shell">
+          <div className="product-team-link">
+            ¿Buscas más modelos de {team.name}?{" "}
+            <Link href={teamPath(team.slug)}>Ver todas las camisetas de {team.name}</Link>
+            {teamLeague ? (
+              <>
+                {" "}· <Link href={`/liga/${teamLeague.slug}`}>{teamLeague.name}</Link>
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredProduct) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredBreadcrumb) }} />
     </>

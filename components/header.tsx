@@ -14,6 +14,7 @@ import { fetchCatalogProducts } from "@/lib/catalog-client";
 
 const desktopNav = [
   { href: "/shop", label: "Comprar" },
+  { href: "/equipos", label: "Equipos" },
   { href: "/#featured-collection", label: "Colecciones" },
   { href: "/#productos-destacados", label: "Destacados" },
   { href: "/about", label: "Nosotros" },
@@ -27,6 +28,8 @@ const mobileSections = [
     links: [
       { href: "/", label: "Inicio" },
       { href: "/shop", label: "Todos los productos" },
+      { href: "/equipos", label: "Equipos" },
+      { href: "/ligas", label: "Ligas" },
       { href: "/order-lookup", label: "Consultar pedido" },
     ],
   },
