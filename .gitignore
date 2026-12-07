@@ -52,3 +52,7 @@ next-env.d.ts
 # 一次性数据备份（不提交）
 .workbuddy/backup-*
 .workbuddy/products-snapshot.json
+.workbuddy/candidates/
+.workbuddy/images-inventory.json
+.workbuddy/fb-flags.json
+.workbuddy/front-map.json
