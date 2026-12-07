@@ -25,3 +25,19 @@ export function normalizeRouteSlug(value: string | undefined | null): string {
     return raw.normalize("NFC").trim();
   }
 }
+
+/**
+ * 去掉商品名里供应商附注的中文括号内容，
+ * 例如 "Camiseta de local de México（球员2026墨西哥主场）" → "Camiseta de local de México"。
+ * 只处理含中文的括号，不会动正常西语括号，例如 "(tallas S-4XL)"。
+ */
+export function stripSupplierNote(value: string | undefined | null): string {
+  const text = (value ?? "").trim();
+  if (!text) return "";
+  const cleaned = text
+    .replace(/（[^）]*）/g, "")
+    .replace(/\([^)]*[\u4e00-\u9fff][^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || text;
+}

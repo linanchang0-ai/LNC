@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Product } from "@/data/products";
 import { siteConfig } from "@/lib/site-config";
+import { stripSupplierNote } from "@/lib/text";
 
 export const DEFAULT_OG_IMAGE = "/hero/atardecer-desktop.webp";
 
@@ -14,12 +15,7 @@ export function absoluteUrl(path = "/"): string {
 
 /** 去掉商品名里的中文备注（供应商原名常带「（球员2026墨西哥主场）」这种尾巴），只用于 SEO 标题。 */
 export function cleanSeoTitle(text: string): string {
-  const stripped = (text || "")
-    .replace(/（[^）]*）/g, "")
-    .replace(/\([^)]*[\u4e00-\u9fff][^)]*\)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return stripped || (text || "").trim();
+  return stripSupplierNote(text);
 }
 
 export function truncate(text: string, max = 158): string {

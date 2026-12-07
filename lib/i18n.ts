@@ -1,5 +1,5 @@
 import type { ProductTranslations, ProductTranslationTextField } from "@/lib/product-translations";
-import { normalizeSearchText } from "@/lib/text";
+import { normalizeSearchText, stripSupplierNote } from "@/lib/text";
 
 export type Locale = "en" | "zh" | "es";
 
@@ -535,8 +535,9 @@ export function translateText(locale: Locale, text: string): string {
 }
 
 export function translateProductField(locale: Locale, translations: ProductTranslations | null | undefined, field: ProductTranslationTextField, original: string): string {
-  if (locale === "es") return original;
-  return translations?.[locale]?.[field]?.trim() || translateText(locale, original);
+  const value = locale === "es" ? original : translations?.[locale]?.[field]?.trim() || translateText(locale, original);
+  // 供应商原名里的中文附注只保留给中文界面，其他语言展示时去掉，避免西语店出现中文混排。
+  return field === "name" && locale !== "zh" ? stripSupplierNote(value) : value;
 }
 
 export function translateProductMaterials(locale: Locale, translations: ProductTranslations | null | undefined, materials: string[]): string[] {
