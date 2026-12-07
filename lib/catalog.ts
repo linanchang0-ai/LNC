@@ -203,7 +203,8 @@ export async function getCatalogProducts(options?: { fresh?: boolean }): Promise
 }
 
 export type CatalogSort = "featured" | "newest" | "price-low" | "price-high";
-export type CatalogPriceFilter = "under-2000" | "2000-5000" | "over-5000";
+// 价格区间按真实价目划分：230（球员短袖）/ 250、260（复古短袖、球员长袖）/ 270 以上（复古长袖、NBA）
+export type CatalogPriceFilter = "under-250" | "250-269" | "over-269";
 
 export type CatalogCardQuery = {
   page?: number;
@@ -327,9 +328,9 @@ function paginateDemoCards(query: Required<Pick<CatalogCardQuery, "page" | "page
   const filtered = products
     .filter((product) => !category || product.category === category)
     .filter((product) => {
-      if (price === "under-2000") return product.price < 2000;
-      if (price === "2000-5000") return product.price >= 2000 && product.price <= 5000;
-      if (price === "over-5000") return product.price > 5000;
+      if (price === "under-250") return product.price < 250;
+      if (price === "250-269") return product.price >= 250 && product.price < 270;
+      if (price === "over-269") return product.price >= 270;
       return true;
     })
     .sort((first, second) => {
@@ -389,9 +390,9 @@ export async function getCatalogProductCards(query: CatalogCardQuery = {}): Prom
   const runPage = (selection: string) => {
     let request = supabase.from("products").select(selection, { count: "exact" }).eq("is_published", true);
     if (category) request = request.eq("category", category);
-    if (price === "under-2000") request = request.lt("price", 2000);
-    else if (price === "2000-5000") request = request.gte("price", 2000).lte("price", 5000);
-    else if (price === "over-5000") request = request.gt("price", 5000);
+    if (price === "under-250") request = request.lt("price", 250);
+    else if (price === "250-269") request = request.gte("price", 250).lt("price", 270);
+    else if (price === "over-269") request = request.gte("price", 270);
     for (const order of orders) request = request.order(order.column, { ascending: order.ascending });
     return request.range(from, from + pageSize - 1);
   };

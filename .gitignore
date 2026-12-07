@@ -51,3 +51,4 @@ next-env.d.ts
 
 # 一次性数据备份（不提交）
 .workbuddy/backup-*
+.workbuddy/products-snapshot.json

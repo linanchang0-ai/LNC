@@ -152,7 +152,7 @@ function ShopContent() {
       <div className="shop-toolbar">
         <div className="shop-filters" aria-label={t("Filtros de productos")}>
           <label>{t("Categoría")}<select value={category} onChange={(event) => updateFilters({ category: event.target.value })}><option value={ALL}>{t("Todas las categorías")}</option>{categories.map((item) => <option key={item.slug} value={item.slug}>{t(item.name)}</option>)}</select></label>
-          <label>{t("Precio")}<select value={price} onChange={(event) => updateFilters({ price: event.target.value })}><option value={ALL}>{t("Todos los precios")}</option><option value="under-2000">{t("Menos de MXN 2,000")}</option><option value="2000-5000">{t("MXN 2,000–5,000")}</option><option value="over-5000">{t("Más de MXN 5,000")}</option></select></label>
+          <label>{t("Precio")}<select value={price} onChange={(event) => updateFilters({ price: event.target.value })}><option value={ALL}>{t("Todos los precios")}</option><option value="under-250">{t("Menos de MXN 250")}</option><option value="250-269">{t("MXN 250–269")}</option><option value="over-269">{t("MXN 270 o más")}</option></select></label>
         </div>
         <label className="sort-control">{t("Ordenar por")}<select value={sort} onChange={(event) => updateFilters({ sort: event.target.value })}><option value="featured">{t("Destacados")}</option><option value="newest">{t("Más recientes")}</option><option value="price-low">{t("Precio: menor a mayor")}</option><option value="price-high">{t("Precio: mayor a menor")}</option></select></label>
       </div>

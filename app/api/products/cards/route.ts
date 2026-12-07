@@ -7,7 +7,7 @@ import {
   type CatalogSort,
 } from "@/lib/catalog";
 
-const PRICE_FILTERS: CatalogPriceFilter[] = ["under-2000", "2000-5000", "over-5000"];
+const PRICE_FILTERS: CatalogPriceFilter[] = ["under-250", "250-269", "over-269"];
 const SORT_OPTIONS: CatalogSort[] = ["featured", "newest", "price-low", "price-high"];
 
 function readPositiveNumber(params: URLSearchParams, key: string, fallback: number): number {
