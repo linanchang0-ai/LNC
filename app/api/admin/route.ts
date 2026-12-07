@@ -4,6 +4,7 @@ import { sortCategoriesForDisplay } from "@/lib/category-order";
 import { sendContactReply, sendShippingNotification } from "@/lib/email";
 import { signShippingLabel } from "@/lib/shipping-labels";
 import { normalizeProductTranslations, type ProductTranslations } from "@/lib/product-translations";
+import { pruneReplacedProductImages, removeAllProductImages } from "@/lib/product-image-cleanup";
 
 function requestCookies(request: Request) {
   return () => request.headers.get("cookie")?.split(";").map((part) => {
@@ -426,8 +427,19 @@ export async function PATCH(request: Request) {
     update.size_options = [...new Set(sizes.map((size) => size.trim()))];
   }
   if (Object.keys(update).length === 0) return NextResponse.json({ error: "没有可保存的修改。" }, { status: 400 });
+  const imageFieldsTouched = primaryImage !== undefined || colorImages !== undefined || gallery !== undefined || detailImagesByColor !== undefined;
+  const previousImages = imageFieldsTouched
+    ? (await supabase.from("products").select("*").eq("id", id).maybeSingle()).data
+    : null;
   const { data, error } = await supabase.from("products").update(update).eq("id", id).select("id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color").single();
   if (error) return NextResponse.json({ error: "商品更新失败。" }, { status: 500 });
+  if (previousImages) {
+    try {
+      await pruneReplacedProductImages(supabase, id, previousImages, { ...previousImages, ...update });
+    } catch (cleanupError) {
+      console.error("商品旧图清理失败", cleanupError);
+    }
+  }
   void recordAdminAction(supabase, adminEmail, "updated", "product", id, update);
   return NextResponse.json({ item: data });
 }
@@ -465,6 +477,11 @@ export async function DELETE(request: Request) {
   if (count) return NextResponse.json({ error: "该商品已有下单记录，只能下架不能删除。" }, { status: 409 });
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) return NextResponse.json({ error: "商品删除失败。" }, { status: 500 });
+  try {
+    await removeAllProductImages(supabase, id);
+  } catch (cleanupError) {
+    console.error("商品图片清理失败", cleanupError);
+  }
   void recordAdminAction(supabase, adminEmail, "deleted", "product", id);
   return NextResponse.json({ ok: true });
 }
