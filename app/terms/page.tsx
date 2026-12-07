@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Términos y condiciones",
+  description: "Condiciones de compra, precios en MXN, disponibilidad, envíos y responsabilidades del comprador y del vendedor en LNC SPORTS.",
+  path: "/terms",
+});
 
 export default async function TermsPage() {
   const locale = await getRequestLocale();

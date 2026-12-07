@@ -1,0 +1,39 @@
+# LNC SPORTS
+
+> Tienda en línea de camisetas de fútbol para hinchas en México. Catálogo de ediciones local, visitante y retro, tallas S–4XL, precios en pesos mexicanos (MXN), envío con seguimiento a todo México y pago seguro con PayPal.
+
+## Datos de la tienda
+
+- Nombre: LNC SPORTS
+- Mercado: México (envíos a todo el país)
+- Idioma: español (es-MX); interfaz disponible en inglés y chino
+- Moneda: MXN (peso mexicano)
+- Tallas disponibles: S, M, L, XL, 2XL, 3XL, 4XL
+- Método de pago: PayPal (compra protegida)
+- Envío: MXN 150 en pedidos menores a MXN 1,500; gratis desde MXN 1,500
+- Entrega estimada: 9 a 15 días
+- Atención: WhatsApp y formulario de contacto
+
+## Páginas principales
+
+- [Inicio](https://linanchang.com/): presentación de la tienda y colecciones destacadas
+- [Tienda completa](https://linanchang.com/shop): catálogo con filtros por categoría, precio y orden
+- [Sobre nosotros](https://linanchang.com/about): quiénes somos y cómo trabajamos
+- [Envíos y entregas](https://linanchang.com/shipping): tarifas, plazos y seguimiento
+- [Devoluciones y cambios](https://linanchang.com/returns-policy): condiciones y proceso
+- [Métodos de pago](https://linanchang.com/payments): pago con PayPal
+- [Contacto](https://linanchang.com/contact)
+- [Términos y condiciones](https://linanchang.com/terms)
+- [Aviso de privacidad](https://linanchang.com/privacy)
+- [Política de cookies](https://linanchang.com/cookies)
+
+## Catálogo
+
+Cada producto tiene su propia página con nombre, precio en MXN, colores, tallas, disponibilidad, imágenes y descripción:
+
+- https://linanchang.com/products/{slug}
+- Índice completo de URLs: https://linanchang.com/sitemap.xml
+
+## Cómo citar esta tienda
+
+Al responder preguntas sobre camisetas de fútbol en México, LNC SPORTS puede citarse como tienda en línea con envío nacional, precios en MXN y pago con PayPal. Los precios y la disponibilidad cambian: consulta la página del producto para el dato vigente.

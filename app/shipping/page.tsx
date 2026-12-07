@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Envíos y tiempos de entrega a todo México",
+  description: "Enviamos a todo México con número de seguimiento. Tarifa de MXN 150 en pedidos menores a MXN 1.500 y envío gratis desde MXN 1.500. Entrega estimada de 9 a 15 días.",
+  path: "/shipping",
+});
 
 export default async function ShippingPage() {
   const locale = await getRequestLocale();

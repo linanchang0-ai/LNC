@@ -3,6 +3,7 @@ import { createAdminDataClient } from "@/lib/admin-auth";
 import { sortCategoriesForDisplay } from "@/lib/category-order";
 import { normalizeProductTranslations } from "@/lib/product-translations";
 import { getSupabaseServerClient } from "@/lib/supabase";
+import { normalizeRouteSlug } from "@/lib/text";
 
 type CatalogRow = {
   id: string;
@@ -111,37 +112,78 @@ async function loadCatalogProducts(): Promise<Product[]> {
     if (page.length < pageSize) break;
   }
 
-  return rows.map((row) => {
-    const fallback = products.find((product) => product.slug === row.slug);
-    return {
-      ...(fallback ?? { badge: undefined, details: [], oldPrice: undefined }),
-      id: row.id,
-      databaseId: row.id,
-      slug: row.slug,
-      name: row.name,
-      category: row.category,
-      price: Number(row.price),
-      createdAt: row.created_at,
-      oldPrice: row.old_price === null ? undefined : Number(row.old_price),
-      shortDescription: row.short_description,
-      description: row.description,
-      translations: normalizeProductTranslations(row.translations) ?? undefined,
-      materials: row.materials,
-      dimensions: row.dimensions,
-      colors: row.colors,
-      sizes: row.size_options ?? [],
-      stock: row.inventory_quantity === null ? row.stock : row.inventory_quantity === 0 ? "Agotado" : row.inventory_quantity <= 5 ? "Pocas unidades" : "En stock",
-      inventoryQuantity: row.inventory_quantity ?? undefined,
-      shippingFee: Number(row.shipping_fee ?? 0),
-      featured: row.featured,
-      limited: row.limited,
-      image: row.image_url || row.gallery?.[0] || "",
-      colorImages: row.color_images ?? {},
-      colorPrices: row.color_prices ?? {},
-      gallery: row.image_url ? [row.image_url, ...(row.gallery?.[0] === row.image_url ? row.gallery.slice(1) : row.gallery ?? [])] : row.gallery ?? [],
-      detailImagesByColor: row.detail_images_by_color ?? {},
-    };
-  });
+  return rows.map(mapCatalogRow);
+}
+
+function mapCatalogRow(row: CatalogRow): Product {
+  const fallback = products.find((product) => product.slug === row.slug);
+  return {
+    ...(fallback ?? { badge: undefined, details: [], oldPrice: undefined }),
+    id: row.id,
+    databaseId: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: row.category,
+    price: Number(row.price),
+    createdAt: row.created_at,
+    oldPrice: row.old_price === null ? undefined : Number(row.old_price),
+    shortDescription: row.short_description,
+    description: row.description,
+    translations: normalizeProductTranslations(row.translations) ?? undefined,
+    materials: row.materials,
+    dimensions: row.dimensions,
+    colors: row.colors,
+    sizes: row.size_options ?? [],
+    stock: row.inventory_quantity === null ? row.stock : row.inventory_quantity === 0 ? "Agotado" : row.inventory_quantity <= 5 ? "Pocas unidades" : "En stock",
+    inventoryQuantity: row.inventory_quantity ?? undefined,
+    shippingFee: Number(row.shipping_fee ?? 0),
+    featured: row.featured,
+    limited: row.limited,
+    image: row.image_url || row.gallery?.[0] || "",
+    colorImages: row.color_images ?? {},
+    colorPrices: row.color_prices ?? {},
+    gallery: row.image_url ? [row.image_url, ...(row.gallery?.[0] === row.image_url ? row.gallery.slice(1) : row.gallery ?? [])] : row.gallery ?? [],
+    detailImagesByColor: row.detail_images_by_color ?? {},
+  };
+}
+
+const CATALOG_ROW_FIELDS = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
+
+export async function getCatalogProductBySlug(slug: string): Promise<Product | null> {
+  if (!slug) return null;
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return useDemoCatalog ? products.find((item) => item.slug === slug) ?? null : null;
+
+  const attempts = [
+    CATALOG_ROW_FIELDS,
+    CATALOG_ROW_FIELDS.replace(", detail_images_by_color", ""),
+    CATALOG_ROW_FIELDS.replace(", translations", ""),
+    CATALOG_ROW_FIELDS.replace(", translations", "").replace(", detail_images_by_color", ""),
+  ];
+
+  for (const fields of attempts) {
+    const { data, error } = await supabase.from("products")
+      .select(fields)
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle()
+      .overrideTypes<CatalogRow | null, { merge: false }>();
+    if (error) {
+      if (error.code === "42703") continue;
+      console.error("Failed to load catalog product:", error);
+      return null;
+    }
+    if (data) return mapCatalogRow(data);
+    break;
+  }
+
+  // 历史数据里的 slug 可能带大写、重音或空格，兜底做一次规范化匹配。
+  try {
+    const all = await getCatalogProducts();
+    return all.find((item) => normalizeRouteSlug(item.slug) === normalizeRouteSlug(slug)) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getCatalogProducts(options?: { fresh?: boolean }): Promise<Product[]> {
@@ -255,8 +297,28 @@ function mapCardRow(row: CardRow): ProductCardData {
   };
 }
 
-function paginateDemoCards(query: Required<Pick<CatalogCardQuery, "page" | "pageSize">> & {
-  category: string | null;
+/** 只保留卡片需要的字段，避免把整份商品详情序列化进页面（体积能小一个数量级）。 */
+export function toProductCardData(product: Product): ProductCardData {
+  return {
+    id: product.id,
+    databaseId: product.databaseId,
+    slug: product.slug,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    createdAt: product.createdAt,
+    oldPrice: product.oldPrice,
+    badge: product.badge,
+    shortDescription: product.shortDescription,
+    translations: product.translations,
+    sizes: product.sizes,
+    image: product.image,
+    stock: product.stock,
+    featured: product.featured,
+  };
+}
+
+function paginateDemoCards(query: Required<Pick<CatalogCardQuery, "page" | "pageSize">> & {  category: string | null;
   price: CatalogPriceFilter | null;
   sort: CatalogSort;
 }): CatalogCardPage {

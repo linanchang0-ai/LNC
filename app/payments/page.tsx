@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Métodos de pago seguros",
+  description: "Paga tus camisetas con PayPal de forma segura. Compra protegida, confirmación inmediata y precios en pesos mexicanos (MXN).",
+  path: "/payments",
+});
 
 export default async function PaymentsPage() {
   const locale = await getRequestLocale();

@@ -2,15 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { ProductCard } from "@/components/product-card";
-import type { Product } from "@/data/products";
+import type { ProductCardData } from "@/data/products";
 import { useI18n } from "@/components/locale-provider";
 
 type ProductSort = "price" | "popular" | "recent";
 
-export function CategoryProductList({ products, popularProductIds, popularityAvailable }: { products: Product[]; popularProductIds: string[]; popularityAvailable: boolean }) {
+const PAGE_SIZE = 48;
+
+export function CategoryProductList({ products, popularProductIds, popularityAvailable }: { products: ProductCardData[]; popularProductIds: string[]; popularityAvailable: boolean }) {
   const { t } = useI18n();
   const [sort, setSort] = useState<ProductSort>("recent");
   const [priceDescending, setPriceDescending] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const popularRanks = useMemo(() => new Map(popularProductIds.map((id, index) => [id, index])), [popularProductIds]);
   const sortedProducts = useMemo(() => [...products].sort((first, second) => {
     if (sort === "price") return (first.price - second.price) * (priceDescending ? -1 : 1);
@@ -33,6 +36,7 @@ export function CategoryProductList({ products, popularProductIds, popularityAva
     if (nextSort === "price" && sort === "price") setPriceDescending((descending) => !descending);
     else if (nextSort === "price") setPriceDescending(false);
     setSort(nextSort);
+    setVisibleCount(PAGE_SIZE);
   };
 
   return (
@@ -50,9 +54,19 @@ export function CategoryProductList({ products, popularProductIds, popularityAva
       </div>
       {sort === "popular" && !popularityAvailable ? <p className="muted" role="status">{t("Los datos de popularidad no están disponibles; mostramos primero los productos destacados.")}</p> : null}
       {sortedProducts.length > 0 ? (
-        <div className="product-grid">
-          {sortedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
+        <>
+          <div className="product-grid">
+            {sortedProducts.slice(0, visibleCount).map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+          {sortedProducts.length > visibleCount ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, marginTop: 24 }}>
+              <button className="ghost-button" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
+                {t("Cargar más productos")}
+              </button>
+              <p className="muted" role="status">{visibleCount} / {sortedProducts.length}</p>
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className="empty-state"><p className="muted">{t("No hay productos disponibles.")}</p></div>
       )}

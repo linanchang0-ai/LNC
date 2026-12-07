@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Aviso de privacidad",
+  description: "Qué datos personales recopilamos, para qué los usamos, cuánto tiempo los conservamos y cómo ejercer tus derechos sobre ellos.",
+  path: "/privacy",
+});
 
 export default async function PrivacyPage() {
   const locale = await getRequestLocale();

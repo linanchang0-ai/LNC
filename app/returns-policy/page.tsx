@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Política de devoluciones y cambios",
+  description: "Cómo solicitar un cambio o devolución en LNC SPORTS: plazos, condiciones del producto y pasos del proceso, con atención directa por WhatsApp.",
+  path: "/returns-policy",
+});
 
 export default async function ReturnsPolicyPage() {
   const locale = await getRequestLocale();

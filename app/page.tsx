@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { getCatalogCategories, getCatalogProducts } from "@/lib/catalog";
 import { getHomepageCarouselIntervalSeconds, getHomepageSlides } from "@/lib/homepage-slides";
 import { ContactButton } from "@/components/ContactButton";
@@ -12,6 +13,10 @@ import { translateText, type Locale } from "@/lib/i18n";
 import { canOptimizeImage } from "@/lib/image-hosts";
 import type { Category, Product } from "@/data/products";
 import type { HomepageSlide } from "@/lib/homepage-slides";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export const dynamic = "force-dynamic";
 

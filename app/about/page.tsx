@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText } from "@/lib/i18n";
+import { staticPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = staticPageMetadata({
+  title: "Sobre LNC SPORTS",
+  description: "LNC SPORTS es una tienda mexicana de camisetas de fútbol para hinchas: ediciones local y visitante, tallas S–4XL, envío con seguimiento a todo México.",
+  path: "/about",
+});
 
 export default async function AboutPage() {
   const locale = await getRequestLocale();
