@@ -23,8 +23,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const path = teamPath(team.slug);
   const colors = teamColorsText(team);
   const title = `Camisetas de ${team.name}`;
+  const sizeRange = facets.sizes.length > 1 ? `${facets.sizes[0]} a ${facets.sizes[facets.sizes.length - 1]}` : "S a 4XL";
   const description = truncate(
-    `Camisetas de ${team.name} edición jugador${colors ? ` ${colors}` : ""}: ${count} ${count === 1 ? "modelo" : "modelos"} de local, visitante y retro desde ${formatPrice(facets.priceFrom)}. Tallas ${facets.sizes.slice(0, 4).join(", ") || "S a 4XL"}, envío con seguimiento a todo México.`
+    `Camisetas de ${team.name} edición jugador${colors ? ` ${colors}` : ""}: ${count} ${count === 1 ? "modelo" : "modelos"} desde ${formatPrice(facets.priceFrom)}. Tallas ${sizeRange}. Envío a todo México en 9–15 días.`,
+    165
   );
   const image = products[0]?.image || DEFAULT_OG_IMAGE;
   const socialTitle = `${title} | LNC SPORTS`;
