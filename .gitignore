@@ -48,3 +48,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# 一次性数据备份（不提交）
+.workbuddy/backup-*
