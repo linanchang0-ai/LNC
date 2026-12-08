@@ -5,6 +5,7 @@ import { getCatalogProducts } from "@/lib/catalog";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { rateLimit } from "@/lib/rate-limit";
 import { getShippingCost } from "@/lib/shipping";
+import { stripSupplierNote } from "@/lib/text";
 
 type RequestedItem = {
   id: string | number;
@@ -176,7 +177,7 @@ export async function POST(request: Request) {
       shipping_address: shippingAddress,
       items: requestedItems.map(({ product, color, size, price, quantity }) => ({
         productId: product?.databaseId ?? null,
-        productName: `${product?.name ?? "Producto"}${color || size ? ` (${[color, size].filter(Boolean).join(" / ")})` : ""}`,
+        productName: `${stripSupplierNote(product?.name) || "Producto"}${color || size ? ` (${[color, size].filter(Boolean).join(" / ")})` : ""}`,
         color,
         size,
         price,
