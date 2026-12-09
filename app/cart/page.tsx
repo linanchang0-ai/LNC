@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useI18n } from "@/components/locale-provider";
 import { translateProductColor, translateProductField } from "@/lib/i18n";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/shipping";
+import { sizedImage } from "@/lib/image";
 
 export default function CartPage() {
   const { t, locale } = useI18n();
@@ -71,7 +72,7 @@ export default function CartPage() {
             ) : (
               items.map((item) => (
                 <div key={`${item.id}-${item.color ?? "default"}-${item.size ?? "default"}`} className="cart-item">
-                  <img src={item.image} alt={translateProductField(locale, item.translations, "name", item.name)} />
+                  <img src={sizedImage(item.image, 160, 66)} alt={translateProductField(locale, item.translations, "name", item.name)} loading="lazy" decoding="async" />
                   <div style={{ flex: 1 }}>
                     <div className="cart-item-head">
                       <strong>{translateProductField(locale, item.translations, "name", item.name)}</strong>

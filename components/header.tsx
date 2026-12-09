@@ -11,6 +11,7 @@ import { siteConfig } from "@/lib/site-config";
 import { translateProductColor, translateProductField, translateText } from "@/lib/i18n";
 import { normalizeSearchText } from "@/lib/text";
 import { fetchCatalogProducts } from "@/lib/catalog-client";
+import { sizedImage } from "@/lib/image";
 
 const desktopNav = [
   { href: "/shop", label: "Comprar" },
@@ -275,7 +276,7 @@ export function Header() {
             <div className="cart-drawer-items">
               {items.map((item) => (
                 <div key={`${item.id}-${item.color ?? "default"}-${item.size ?? "default"}`} className="cart-drawer-item">
-                  <img src={item.image} alt={translateProductField(locale, item.translations, "name", item.name)} />
+                  <img src={sizedImage(item.image, 120, 64)} alt={translateProductField(locale, item.translations, "name", item.name)} loading="lazy" decoding="async" />
                   <div><strong>{translateProductField(locale, item.translations, "name", item.name)}</strong><span>{formatPrice(item.price)}</span>{item.color ? <span>{t("Color:")} {translateProductColor(locale, item.translations, item.color)}</span> : null}{item.size ? <span>{t("Talla:")} {item.size}</span> : null}<div className="drawer-quantity"><button type="button" onClick={() => updateQuantity(item.id, item.color, item.size, -1)} aria-label={t("Reducir cantidad")}>−</button><span>{item.quantity}</span><button type="button" onClick={() => updateQuantity(item.id, item.color, item.size, 1)} aria-label={t("Aumentar cantidad")}>+</button><button type="button" onClick={() => removeFromCart(item.id, item.color, item.size)} aria-label={`${t("Eliminar")} ${translateProductField(locale, item.translations, "name", item.name)}`}>{t("Eliminar")}</button></div></div>
                 </div>
               ))}
@@ -290,7 +291,7 @@ export function Header() {
           <div className="search-overlay-top"><span>{t("Buscar")}</span><button type="button" onClick={() => setSearchOpen(false)} aria-label={t("Cerrar búsqueda")}>×</button></div>
           <input autoFocus={searchOpen} value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={t("Buscar productos...")} />
           <div className="search-results">
-            {searchStatus === "error" ? <p role="alert">{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p> : !searchTerm ? <p>{t("Busca por nombre o categoría.")}</p> : searchStatus === "idle" ? <p role="status">{t("Cargando productos...")}</p> : searchResults.length === 0 ? <p>{t("No encontramos productos.")}</p> : searchResults.map((product) => <Link key={product.id} href={`/products/${product.slug}`} onClick={() => setSearchOpen(false)}><img src={product.image} alt="" /><span><strong>{translateProductField(locale, product.translations, "name", product.name)}</strong><small>{formatPrice(product.price)}</small></span></Link>)}
+            {searchStatus === "error" ? <p role="alert">{t("No pudimos cargar los productos. Inténtalo de nuevo más tarde.")}</p> : !searchTerm ? <p>{t("Busca por nombre o categoría.")}</p> : searchStatus === "idle" ? <p role="status">{t("Cargando productos...")}</p> : searchResults.length === 0 ? <p>{t("No encontramos productos.")}</p> : searchResults.map((product) => <Link key={product.id} href={`/products/${product.slug}`} onClick={() => setSearchOpen(false)}><img src={sizedImage(product.image, 120, 64)} alt="" loading="lazy" decoding="async" /><span><strong>{translateProductField(locale, product.translations, "name", product.name)}</strong><small>{formatPrice(product.price)}</small></span></Link>)}
           </div>
         </div>
       </div>

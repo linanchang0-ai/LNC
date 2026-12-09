@@ -10,7 +10,7 @@ import { HomepageCarousel } from "@/components/homepage-carousel";
 import { NewsletterSignup } from "@/components/newsletter-signup";
 import { getRequestLocale } from "@/lib/server-locale";
 import { translateText, type Locale } from "@/lib/i18n";
-import { canOptimizeImage } from "@/lib/image-hosts";
+import { sizedImage } from "@/lib/image";
 import type { Category, Product } from "@/data/products";
 import type { HomepageSlide } from "@/lib/homepage-slides";
 
@@ -41,7 +41,7 @@ async function Collections({ products, categories, locale }: { products: Promise
       {collections.map((category, index) => {
         const categoryImage = category.image || resolvedProducts.find((product) => product.category === category.slug)?.image || resolvedProducts[index % resolvedProducts.length]?.image;
         return <Link key={category.slug} href={`/category/${category.slug}`} className="category-button">
-          {categoryImage ? <span className="category-button-image"><Image src={categoryImage} alt="" fill sizes="(max-width: 820px) 1px, (max-width: 1204px) 25vw, 295px" unoptimized={!canOptimizeImage(categoryImage)} /></span> : null}
+          {categoryImage ? <span className="category-button-image"><Image src={sizedImage(categoryImage, 300, 66)} alt="" fill sizes="(max-width: 820px) 1px, (max-width: 1204px) 25vw, 295px" /></span> : null}
           <span className="category-button-label">{t(category.name)}</span>
         </Link>;
       })}

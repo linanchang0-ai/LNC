@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { sizedImage, scaledImage } from "@/lib/image";
 import { useRouter } from "next/navigation";
 import { formatPrice, type Product } from "@/data/products";
 import { ContactButton } from "@/components/ContactButton";
@@ -158,14 +159,14 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
 
       <div className="product-detail-layout">
         <div className="gallery-grid">
-          <button type="button" className="gallery-main-image" style={{ touchAction: "pan-y" }} {...swipeHandlers} onClick={() => setZoomOpen(true)} aria-label={t("Ampliar imagen del producto")}><Image src={activeImage} alt={productName} fill priority sizes="(max-width: 820px) 100vw, 58vw" style={{ objectFit: "cover" }} /></button>
+          <button type="button" className="gallery-main-image" style={{ touchAction: "pan-y" }} {...swipeHandlers} onClick={() => setZoomOpen(true)} aria-label={t("Ampliar imagen del producto")}><Image src={sizedImage(activeImage, 1000, 74)} alt={productName} fill priority sizes="(max-width: 820px) 100vw, 58vw" style={{ objectFit: "cover" }} /></button>
           <div className="gallery-thumbnails">
-            {product.gallery.map((image, index) => <button type="button" key={`${product.slug}-${index}`} className={activeImage === image ? "is-active" : ""} onClick={() => selectImage(image)} aria-label={`${t("Ver imagen")} ${index + 1} ${t("de")} ${productName}`}><Image src={image} alt={`${productName} ${t("miniatura")} ${index + 1}`} fill sizes="76px" style={{ objectFit: "cover" }} /></button>)}
+            {product.gallery.map((image, index) => <button type="button" key={`${product.slug}-${index}`} className={activeImage === image ? "is-active" : ""} onClick={() => selectImage(image)} aria-label={`${t("Ver imagen")} ${index + 1} ${t("de")} ${productName}`}><Image src={sizedImage(image, 180, 62)} alt={`${productName} ${t("miniatura")} ${index + 1}`} fill sizes="76px" style={{ objectFit: "cover" }} /></button>)}
           </div>
           {activeDetailImages.length ? (
             <div className="gallery-detail-list">
               <h3 className="gallery-detail-title">{t("Detalles del producto")}</h3>
-              {activeDetailImages.map((image, index) => <Image key={`${product.slug}-detail-${selectedColor}-${index}`} src={image} alt={`${productName} ${t("detalle")} ${index + 1}`} width={800} height={800} sizes="(max-width: 820px) 100vw, 45vw" loading="lazy" style={{ width: "100%", height: "auto", objectFit: "cover" }} />)}
+              {activeDetailImages.map((image, index) => <Image key={`${product.slug}-detail-${selectedColor}-${index}`} src={scaledImage(image, 900, 76)} alt={`${productName} ${t("detalle")} ${index + 1}`} width={800} height={800} sizes="(max-width: 820px) 100vw, 45vw" loading="lazy" style={{ width: "100%", height: "auto", objectFit: "cover" }} />)}
             </div>
           ) : null}
         </div>
@@ -198,7 +199,7 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
                   setActiveImage(colorImage);
                 }} disabled={isOutOfStock}>
                   {badgeCountForColor(color) > 0 ? <span className="color-swatch-badge">{badgeCountForColor(color)}</span> : null}
-                  <span className="color-swatch-image"><Image src={colorImage} alt={translateProductColor(locale, product.translations, color)} fill sizes="64px" loading="lazy" style={{ objectFit: "cover" }} /></span>
+                  <span className="color-swatch-image"><Image src={sizedImage(colorImage, 140, 62)} alt={translateProductColor(locale, product.translations, color)} fill sizes="64px" loading="lazy" style={{ objectFit: "cover" }} /></span>
                   <span className="color-swatch-label">{translateProductColor(locale, product.translations, color)}</span>
                 </button>;
               })}

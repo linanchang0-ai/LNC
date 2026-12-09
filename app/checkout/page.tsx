@@ -12,6 +12,7 @@ import { metaEvents } from "@/components/MetaPixel";
 import { useI18n } from "@/components/locale-provider";
 import { translateProductColor, translateProductField } from "@/lib/i18n";
 import { confirmPayPalOrderCapture } from "@/lib/paypal-capture";
+import { sizedImage } from "@/lib/image";
 
 export default function CheckoutPage() {
   const { t, locale } = useI18n();
@@ -270,7 +271,7 @@ export default function CheckoutPage() {
             <h3 style={{ marginTop: 0 }}>{t("Resumen del pedido")}</h3>
             <div className="checkout-item-list">
               {items.map((item) => <div className="meta-row" key={`${item.id}-${item.color ?? "default"}-${item.size ?? "default"}`} style={{ alignItems: "center", gap: 12 }}>
-                {item.image ? <img src={item.image} alt={translateProductField(locale, item.translations, "name", item.name)} style={{ width: 64, height: 64, flex: "0 0 auto", objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }} /> : null}
+                {item.image ? <img src={sizedImage(item.image, 128, 66)} alt={translateProductField(locale, item.translations, "name", item.name)} loading="lazy" decoding="async" style={{ width: 64, height: 64, flex: "0 0 auto", objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }} /> : null}
                 <span style={{ flex: 1, minWidth: 0 }}>{translateProductField(locale, item.translations, "name", item.name)}{item.color ? ` · ${translateProductColor(locale, item.translations, item.color)}` : ""}{item.size ? ` · ${t("Talla")} ${t(item.size)}` : ""} × {item.quantity}</span>
                 <span style={{ whiteSpace: "nowrap" }}>{formatPrice(item.price * item.quantity)}</span>
               </div>)}

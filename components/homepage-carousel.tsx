@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
 import type { HomepageSlide } from "@/lib/homepage-slides";
 import { canOptimizeImage } from "@/lib/image-hosts";
+import { scaledImage } from "@/lib/image";
 import { TimeAwareHero } from "@/components/time-aware-hero";
 import { useI18n } from "@/components/locale-provider";
 
@@ -110,7 +111,7 @@ function HomepageCarouselTrack({ slides, intervalSeconds }: { slides: HomepageSl
             const isClone = hasMultipleSlides && (index === 0 || index === displaySlides.length - 1);
             const image = (
               <Image
-                src={slide.image_url}
+                src={scaledImage(slide.image_url, 1400, 78)}
                 alt={slide.alt_text}
                 fill
                 sizes="(max-width: 1204px) calc(100vw - 24px), 1180px"
