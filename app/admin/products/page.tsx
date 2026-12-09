@@ -123,6 +123,7 @@ export default function AdminProductsPage() {
   const [categoryExpanded, setCategoryExpanded] = useState(false);
   const [expandedProductCategories, setExpandedProductCategories] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
   const editorOpen = creating || editingId !== null;
   useEffect(() => {
     const dialog = editorDialogRef.current;
@@ -150,9 +151,13 @@ export default function AdminProductsPage() {
       categoryLabel(categoryBySlug(product.category)),
     ].map((text) => normalizeSearchText(text)).join(" ");
   };
-  const visibleProducts = normalizedSearch
-    ? products.filter((product) => productSearchText(product).includes(normalizedSearch))
-    : products;
+  const featuredCount = products.filter((product) => product.featured).length;
+  const visibleProducts = products.filter((product) => {
+    if (featuredOnly && !product.featured) return false;
+    if (normalizedSearch && !productSearchText(product).includes(normalizedSearch)) return false;
+    return true;
+  });
+  const isFiltering = Boolean(normalizedSearch) || featuredOnly;
   const categoryRanks = new Map(categories.map((category, index) => [category.slug, index]));
   const productGroups = Array.from(new Set(visibleProducts.map((product) => product.category || "uncategorized"))).map((categorySlug) => {
     const resolvedCategory = categoryBySlug(categorySlug);
@@ -531,12 +536,20 @@ export default function AdminProductsPage() {
             placeholder="搜索商品：西语名称、中文/英文译名或分类"
             aria-label="搜索商品"
           />
-          {searchQuery.trim() ? <button className="small-button" type="button" onClick={() => setSearchQuery("")}>清除</button> : null}
-          {normalizedSearch ? <span className="muted">匹配 {visibleProducts.length} 件商品</span> : null}
+          <button
+            className="filter-chip admin-filter-chip"
+            type="button"
+            aria-pressed={featuredOnly}
+            onClick={() => setFeaturedOnly((value) => !value)}
+          >
+            {featuredOnly ? "只看精选 ✓" : "只看精选"}（{featuredCount}）
+          </button>
+          {isFiltering ? <button className="small-button" type="button" onClick={() => { setSearchQuery(""); setFeaturedOnly(false); }}>清除筛选</button> : null}
+          {isFiltering ? <span className="muted">{featuredOnly && !normalizedSearch ? "精选商品" : "匹配"} {visibleProducts.length} 件商品</span> : null}
         </div>
         {featuredError ? <p className="error-box" role="alert">{featuredError}</p> : null}
         {productGroups.map((group) => {
-          const expanded = searchQuery.trim() ? true : isProductCategoryExpanded(group.slug);
+          const expanded = isFiltering ? true : isProductCategoryExpanded(group.slug);
           return <section className="admin-product-category" key={group.slug}>
             <button type="button" className="admin-category-toggle" aria-expanded={expanded} onClick={() => toggleProductCategory(group.slug)}>
               <span>{group.name}（{group.products.length}）</span><span>{expanded ? "收起 ▲" : "展开 ▼"}</span>

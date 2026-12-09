@@ -217,6 +217,22 @@ a.stats-card:hover {
   margin: 0;
 }
 
+.admin-search-bar .admin-filter-chip {
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--small-size);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--stone-900);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-search-bar .admin-filter-chip[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--white);
+}
+
 .table-wrap {
   overflow-x: auto;
 }
