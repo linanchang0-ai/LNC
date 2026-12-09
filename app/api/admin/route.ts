@@ -96,8 +96,9 @@ export async function GET(request: Request) {
   }
 
   if (resource === "products") {
-    const fields = "id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color, created_at";
+    const fields = "id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color, created_at";
     const fallbackFields = [
+      fields.replace(", color_sizes", ""),
       fields.replace(", detail_images_by_color", ""),
       fields.replace(", color_prices", ""),
       fields.replace(", size_options", ""),
@@ -179,6 +180,11 @@ function stockLabel(quantity: number) {
   return "En stock";
 }
 
+const PRODUCT_RETURN_FIELDS = "id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color";
+const PRODUCT_RETURN_FIELDS_LEGACY = PRODUCT_RETURN_FIELDS.replace(", color_sizes", "");
+type ProductReturnRow = { id: string; name: string; is_published: boolean } & Record<string, unknown>;
+type ProductWriteResult = { data: ProductReturnRow | null; error: { code?: string; message?: string } | null };
+
 function isValidDetailByColor(input: unknown): boolean {
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   return Object.entries(input as Record<string, unknown>).every(([color, images]) =>
@@ -197,17 +203,36 @@ function normalizeDetailByColor(input: unknown): Record<string, string[]> {
   );
 }
 
+function isValidColorSizes(input: unknown): boolean {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return false;
+  return Object.entries(input as Record<string, unknown>).every(([color, sizes]) =>
+    color.trim() && Array.isArray(sizes)
+    && sizes.every((size) => typeof size === "string" && size.trim() && size.trim().length <= 30),
+  );
+}
+
+function normalizeColorSizes(input: unknown): Record<string, string[]> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
+  return Object.fromEntries(
+    Object.entries(input as Record<string, unknown>).flatMap(([color, sizes]) => {
+      if (!color.trim() || !Array.isArray(sizes)) return [];
+      const list = [...new Set(sizes.filter((size): size is string => typeof size === "string" && Boolean(size.trim())).map((size) => size.trim()))];
+      return list.length ? [[color.trim(), list]] : [];
+    }),
+  );
+}
+
 export async function POST(request: Request) {
   const authorized = await authorizedClient(request);
   if (!authorized) return NextResponse.json({ error: "未登录或无权限。" }, { status: 401 });
   const { supabase, adminEmail, role } = authorized;
-  let body: { name?: string; nameZh?: string; category?: string; price?: number; shippingFee?: number; inventoryQuantity?: number; shortDescription?: string; description?: string; translations?: unknown; materials?: string[]; dimensions?: string; colors?: string[]; sizes?: string[]; primaryImage?: string; colorImages?: Record<string, string>; colorPrices?: Record<string, number>; gallery?: string[]; detailImagesByColor?: Record<string, string[]>; resource?: string; code?: string; discountType?: "percentage" | "fixed"; discountValue?: number; minimumSubtotal?: number; expiresAt?: string; maxUses?: number | null };
+  let body: { name?: string; nameZh?: string; category?: string; price?: number; shippingFee?: number; inventoryQuantity?: number; shortDescription?: string; description?: string; translations?: unknown; materials?: string[]; dimensions?: string; colors?: string[]; sizes?: string[]; colorSizes?: Record<string, string[]>; primaryImage?: string; colorImages?: Record<string, string>; colorPrices?: Record<string, number>; gallery?: string[]; detailImagesByColor?: Record<string, string[]>; resource?: string; code?: string; discountType?: "percentage" | "fixed"; discountValue?: number; minimumSubtotal?: number; expiresAt?: string; maxUses?: number | null };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "请求数据无效。" }, { status: 400 });
   }
-  const { name, nameZh, category, price, shippingFee, inventoryQuantity, shortDescription, description, translations, materials, dimensions, colors, sizes, primaryImage, colorImages, colorPrices, gallery, detailImagesByColor, resource, code, discountType, discountValue, minimumSubtotal, expiresAt, maxUses } = body;
+  const { name, nameZh, category, price, shippingFee, inventoryQuantity, shortDescription, description, translations, materials, dimensions, colors, sizes, colorSizes, primaryImage, colorImages, colorPrices, gallery, detailImagesByColor, resource, code, discountType, discountValue, minimumSubtotal, expiresAt, maxUses } = body;
   if (resource === "categories") {
     if (!hasRole(role, ["admin", "operations"])) return NextResponse.json({ error: "未登录或无权限。" }, { status: 403 });
     const categoryName = name?.trim() ?? "";
@@ -250,6 +275,7 @@ export async function POST(request: Request) {
   if (!Number.isFinite(productShippingFee) || productShippingFee < 0) return NextResponse.json({ error: "运费不能为负数。" }, { status: 400 });
   if (!Number.isInteger(quantity) || quantity < 0) return NextResponse.json({ error: "库存必须为不小于 0 的整数。" }, { status: 400 });
   if (sizes !== undefined && (!Array.isArray(sizes) || sizes.some((size) => typeof size !== "string" || !size.trim() || size.trim().length > 30))) return NextResponse.json({ error: "尺码选项无效。" }, { status: 400 });
+  if (colorSizes !== undefined && !isValidColorSizes(colorSizes)) return NextResponse.json({ error: "颜色尺码无效。" }, { status: 400 });
   const productTranslations = translations === undefined ? {} : normalizeProductTranslations(translations);
   if (!productTranslations) return NextResponse.json({ error: "商品译文无效。" }, { status: 400 });
   const sizeOptions = [...new Set((sizes ?? []).map((size) => size.trim()))];
@@ -263,6 +289,7 @@ export async function POST(request: Request) {
     dimensions: dimensions?.trim() || "",
     colors: Array.isArray(colors) ? colors.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()) : [],
     size_options: sizeOptions,
+    color_sizes: normalizeColorSizes(colorSizes),
     gallery: Array.isArray(gallery) ? gallery : [],
     detail_images_by_color: normalizeDetailByColor(detailImagesByColor),
     color_images: colorImages ?? {},
@@ -270,7 +297,7 @@ export async function POST(request: Request) {
   };
   const configuredColorPrices = content.color_prices ?? {};
   if ((detailImagesByColor !== undefined && !isValidDetailByColor(detailImagesByColor)) || (primaryImage !== undefined && primaryImage !== "" && !primaryImage.startsWith("https://")) || content.gallery.some((image) => !image.startsWith("https://")) || Object.values(content.color_images).some((image) => typeof image !== "string" || !image.startsWith("https://")) || Object.entries(configuredColorPrices).some(([color, value]) => !color.trim() || typeof value !== "number" || !Number.isFinite(value) || value <= 0)) return NextResponse.json({ error: "商品数据无效。" }, { status: 400 });
-  const { data, error } = await supabase.from("products").insert({
+  const insertPayload: Record<string, unknown> = {
     slug,
     name: cleanName,
     category: cleanCategory,
@@ -281,8 +308,20 @@ export async function POST(request: Request) {
     ...content,
     image_url: primaryImage ?? "",
     is_published: false,
-  }).select("id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color").single();
-  if (error) return NextResponse.json({ error: error.code === "23505" ? "已存在同名商品。" : "商品创建失败。" }, { status: 500 });
+  };
+  const insertOne = async (payload: Record<string, unknown>, fields: string) => (await supabase.from("products").insert(payload).select(fields).single()) as unknown as ProductWriteResult;
+  let inserted = await insertOne(insertPayload, PRODUCT_RETURN_FIELDS);
+  if (inserted.error?.code === "42703") {
+    // 兼容还没执行 color_sizes 迁移的库
+    if (Object.keys(content.color_sizes ?? {}).length) {
+      return NextResponse.json({ error: "数据库还没有 color_sizes 列，请先在 Supabase SQL Editor 执行 20261209120000_add_product_color_sizes.sql。" }, { status: 400 });
+    }
+    const legacyPayload = { ...insertPayload };
+    delete legacyPayload.color_sizes;
+    inserted = await insertOne(legacyPayload, PRODUCT_RETURN_FIELDS_LEGACY);
+  }
+  const { data, error } = inserted;
+  if (error || !data) return NextResponse.json({ error: error?.code === "23505" ? "已存在同名商品。" : "商品创建失败。" }, { status: 500 });
   void recordAdminAction(supabase, adminEmail, "created", "product", data.id, { name: data.name, isPublished: data.is_published });
   return NextResponse.json({ item: data }, { status: 201 });
 }
@@ -291,13 +330,13 @@ export async function PATCH(request: Request) {
   const authorized = await authorizedClient(request);
   if (!authorized) return NextResponse.json({ error: "未登录或无权限。" }, { status: 401 });
   const { supabase, adminEmail, role } = authorized;
-  let body: { id?: string; featured?: boolean; isPublished?: boolean; name?: string; category?: string; price?: number; shippingFee?: number; inventoryQuantity?: number; shortDescription?: string; description?: string; translations?: unknown; materials?: string[]; dimensions?: string; colors?: string[]; sizes?: string[]; primaryImage?: string; colorImages?: Record<string, string>; colorPrices?: Record<string, number>; gallery?: string[]; detailImagesByColor?: Record<string, string[]>; resource?: string; status?: string; trackingNumber?: string; shippingCarrier?: string; restockApproved?: boolean; inspectionNotes?: string; reply?: string; isActive?: boolean };
+  let body: { id?: string; featured?: boolean; isPublished?: boolean; name?: string; category?: string; price?: number; shippingFee?: number; inventoryQuantity?: number; shortDescription?: string; description?: string; translations?: unknown; materials?: string[]; dimensions?: string; colors?: string[]; sizes?: string[]; colorSizes?: Record<string, string[]>; primaryImage?: string; colorImages?: Record<string, string>; colorPrices?: Record<string, number>; gallery?: string[]; detailImagesByColor?: Record<string, string[]>; resource?: string; status?: string; trackingNumber?: string; shippingCarrier?: string; restockApproved?: boolean; inspectionNotes?: string; reply?: string; isActive?: boolean };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "请求数据无效。" }, { status: 400 });
   }
-  const { id, featured, isPublished, name, category, price, shippingFee, inventoryQuantity, shortDescription, description, translations, materials, dimensions, colors, sizes, primaryImage, colorImages, colorPrices, gallery, detailImagesByColor, resource, status, trackingNumber, shippingCarrier, restockApproved, inspectionNotes, reply, isActive } = body;
+  const { id, featured, isPublished, name, category, price, shippingFee, inventoryQuantity, shortDescription, description, translations, materials, dimensions, colors, sizes, colorSizes, primaryImage, colorImages, colorPrices, gallery, detailImagesByColor, resource, status, trackingNumber, shippingCarrier, restockApproved, inspectionNotes, reply, isActive } = body;
   if (resource === "coupons") {
     if (!id || !hasRole(role, ["admin", "operations"]) || typeof isActive !== "boolean") return NextResponse.json({ error: "优惠码无效。" }, { status: 400 });
     const { data, error } = await supabase.from("promo_codes").update({ is_active: isActive }).eq("id", id).select("id, code, discount_type, discount_value, minimum_subtotal, starts_at, expires_at, max_uses, uses_count, is_active, created_at").single();
@@ -356,7 +395,7 @@ export async function PATCH(request: Request) {
   }
   if (!id) return NextResponse.json({ error: "商品无效。" }, { status: 400 });
   if (!hasRole(role, ["admin", "operations"])) return NextResponse.json({ error: "未登录或无权限。" }, { status: 403 });
-  const update: { featured?: boolean; is_published?: boolean; name?: string; category?: string; price?: number; shipping_fee?: number; stock?: string; inventory_quantity?: number; image_url?: string; color_images?: Record<string, string>; color_prices?: Record<string, number>; gallery?: string[]; detail_images_by_color?: Record<string, string[]>; short_description?: string; description?: string; translations?: ProductTranslations; materials?: string[]; dimensions?: string; colors?: string[]; size_options?: string[] } = {};
+  const update: { featured?: boolean; is_published?: boolean; name?: string; category?: string; price?: number; shipping_fee?: number; stock?: string; inventory_quantity?: number; image_url?: string; color_images?: Record<string, string>; color_prices?: Record<string, number>; gallery?: string[]; detail_images_by_color?: Record<string, string[]>; short_description?: string; description?: string; translations?: ProductTranslations; materials?: string[]; dimensions?: string; colors?: string[]; size_options?: string[]; color_sizes?: Record<string, string[]> } = {};
   if (typeof featured === "boolean") update.featured = featured;
   if (typeof isPublished === "boolean") update.is_published = isPublished;
   if (name !== undefined) {
@@ -426,12 +465,27 @@ export async function PATCH(request: Request) {
     if (!Array.isArray(sizes) || sizes.some((size) => typeof size !== "string" || !size.trim() || size.trim().length > 30)) return NextResponse.json({ error: "尺码选项无效。" }, { status: 400 });
     update.size_options = [...new Set(sizes.map((size) => size.trim()))];
   }
+  if (colorSizes !== undefined) {
+    if (!isValidColorSizes(colorSizes)) return NextResponse.json({ error: "颜色尺码无效。" }, { status: 400 });
+    update.color_sizes = normalizeColorSizes(colorSizes);
+  }
   if (Object.keys(update).length === 0) return NextResponse.json({ error: "没有可保存的修改。" }, { status: 400 });
   const imageFieldsTouched = primaryImage !== undefined || colorImages !== undefined || gallery !== undefined || detailImagesByColor !== undefined;
   const previousImages = imageFieldsTouched
     ? (await supabase.from("products").select("*").eq("id", id).maybeSingle()).data
     : null;
-  const { data, error } = await supabase.from("products").update(update).eq("id", id).select("id, name, category, price, stock, inventory_quantity, shipping_fee, short_description, description, translations, materials, dimensions, colors, size_options, featured, is_published, image_url, color_images, color_prices, gallery, detail_images_by_color").single();
+  const updateOne = async (payload: Record<string, unknown>, fields: string) => (await supabase.from("products").update(payload).eq("id", id).select(fields).single()) as unknown as ProductWriteResult;
+  let updated = await updateOne(update, PRODUCT_RETURN_FIELDS);
+  if (updated.error?.code === "42703") {
+    // 兼容还没执行 color_sizes 迁移的库
+    if (Object.keys(update.color_sizes ?? {}).length) {
+      return NextResponse.json({ error: "数据库还没有 color_sizes 列，请先在 Supabase SQL Editor 执行 20261209120000_add_product_color_sizes.sql。" }, { status: 400 });
+    }
+    const legacyUpdate = { ...update };
+    delete legacyUpdate.color_sizes;
+    updated = await updateOne(legacyUpdate, PRODUCT_RETURN_FIELDS_LEGACY);
+  }
+  const { data, error } = updated;
   if (error) return NextResponse.json({ error: "商品更新失败。" }, { status: 500 });
   if (previousImages) {
     try {

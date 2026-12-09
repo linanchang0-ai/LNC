@@ -90,6 +90,7 @@ export function buildTeamFacets(products: Product[]): TeamFacets {
       }
     }
     for (const size of product.sizes ?? []) sizes.add(size);
+    for (const list of Object.values(product.colorSizes ?? {})) for (const size of list) sizes.add(size);
     if (Number.isFinite(product.price) && product.price > 0) {
       priceFrom = Math.min(priceFrom, product.price);
       priceTo = Math.max(priceTo, product.price);

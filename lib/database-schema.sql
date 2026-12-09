@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS products (
   gallery JSONB,
   detail_images JSONB,
   detail_images_by_color JSONB NOT NULL DEFAULT '{}'::jsonb,
+  color_sizes JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

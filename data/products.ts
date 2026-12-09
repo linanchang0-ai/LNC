@@ -25,6 +25,7 @@ export type Product = {
   translations?: ProductTranslations;
   colors: string[];
   sizes?: string[];
+  colorSizes?: Record<string, string[]>;
   details: string[];
   image: string;
   colorImages?: Record<string, string>;
@@ -38,7 +39,7 @@ export type Product = {
   limited?: boolean;
 };
 
-export type ProductCardData = Pick<Product, "id" | "databaseId" | "slug" | "name" | "category" | "price" | "createdAt" | "oldPrice" | "badge" | "shortDescription" | "translations" | "sizes" | "image" | "stock" | "featured">;
+export type ProductCardData = Pick<Product, "id" | "databaseId" | "slug" | "name" | "category" | "price" | "createdAt" | "oldPrice" | "badge" | "shortDescription" | "translations" | "sizes" | "colorSizes" | "image" | "stock" | "featured">;
 
 export const categories: Category[] = [
   {

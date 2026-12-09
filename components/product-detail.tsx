@@ -22,6 +22,12 @@ function priceForColor(product: Product, color: string) {
   return product.colorPrices?.[color] ?? product.price;
 }
 
+// 每个颜色可以有自己的尺码表（如 adulto: S-2XL，niño: 16-28）；没单独设置时回落到默认尺码。
+function sizesForColor(product: Product, color: string) {
+  const perColor = product.colorSizes?.[color];
+  return perColor && perColor.length ? perColor : (product.sizes ?? []);
+}
+
 export function ProductDetail({ product, slug }: { product: Product; slug: string }) {
   const { t, locale } = useI18n();
   const { addToCart, items } = useCart();
@@ -82,7 +88,8 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
     },
   };
 
-  const hasSizes = Boolean(product.sizes?.length);
+  const currentSizes = sizesForColor(product, selectedColor);
+  const hasSizes = currentSizes.length > 0;
   const currentSizeQuantities = sizeQuantitiesByColor[selectedColor] ?? {};
   const currentQuantity = quantityByColor[selectedColor] ?? 1;
   const totalQuantity = hasSizes ? Object.values(currentSizeQuantities).reduce((sum, value) => sum + value, 0) : currentQuantity;
@@ -100,7 +107,7 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
     return acc;
   }, {} as Record<string, number>);
 
-  const pendingCountForColor = (color: string) => hasSizes
+  const pendingCountForColor = (color: string) => sizesForColor(product, color).length
     ? Object.values(sizeQuantitiesByColor[color] ?? {}).reduce((sum, value) => sum + value, 0)
     : (quantityByColor[color] ?? 0);
 
@@ -109,8 +116,9 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
   const pendingLines = product.colors.flatMap((color) => {
     const price = priceForColor(product, color);
     const image = imageForColor(product, color);
-    if (hasSizes) {
-      return (product.sizes ?? []).map((size) => ({ color, size, count: sizeQuantitiesByColor[color]?.[size] ?? 0, price, image }));
+    const colorSizes = sizesForColor(product, color);
+    if (colorSizes.length) {
+      return colorSizes.map((size) => ({ color, size, count: sizeQuantitiesByColor[color]?.[size] ?? 0, price, image }));
     }
     return [{ color, size: undefined as string | undefined, count: quantityByColor[color] ?? 0, price, image }];
   }).filter((line) => line.count > 0);
@@ -196,9 +204,9 @@ export function ProductDetail({ product, slug }: { product: Product; slug: strin
               })}
             </div>
           </div>
-          {product.sizes?.length ? <div className="variant-control size-quantity-list" role="group" aria-label={t("Selecciona una talla")}>
+          {currentSizes.length ? <div className="variant-control size-quantity-list" role="group" aria-label={t("Selecciona una talla")}>
             <div><span>{t("Talla")}</span><strong>{totalQuantity > 0 ? `${t("Cantidad")}: ${totalQuantity}` : t("Elige una talla")}</strong></div>
-            {product.sizes.map((size) => {
+            {currentSizes.map((size) => {
               const count = currentSizeQuantities[size] ?? 0;
               return <div className={`size-quantity-row ${count > 0 ? "is-selected" : ""}`} key={size}>
                 <strong>{size}</strong>

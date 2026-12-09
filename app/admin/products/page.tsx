@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type Poi
 
 export const dynamic = "force-dynamic";
 
-type AdminProduct = { id: string; name: string; category: string | null; price: number; shipping_fee: number | null; inventory_quantity: number | null; short_description: string | null; description: string | null; translations: unknown; materials: unknown; dimensions: string | null; colors: unknown; size_options: unknown; featured: boolean; is_published: boolean; image_url: string | null; color_images: unknown; color_prices: unknown; gallery: unknown; detail_images_by_color: unknown };
+type AdminProduct = { id: string; name: string; category: string | null; price: number; shipping_fee: number | null; inventory_quantity: number | null; short_description: string | null; description: string | null; translations: unknown; materials: unknown; dimensions: string | null; colors: unknown; size_options: unknown; color_sizes: unknown; featured: boolean; is_published: boolean; image_url: string | null; color_images: unknown; color_prices: unknown; gallery: unknown; detail_images_by_color: unknown };
 type AdminCategory = { id: string; slug: string; name: string; name_zh?: string | null; sort_order?: number | null };
 
 type SignedImageUpload = { path: string; token: string; url: string };
@@ -31,6 +31,16 @@ function toImageMap(value: unknown) {
 function toPriceMap(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {} as Record<string, string>;
   return Object.fromEntries(Object.entries(value).flatMap(([color, price]) => typeof price === "number" && Number.isFinite(price) && price > 0 ? [[color, String(price)]] : []));
+}
+
+function toSizeTextMap(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {} as Record<string, string>;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([color, sizes]) => {
+      const list = Array.isArray(sizes) ? sizes.filter((size): size is string => typeof size === "string" && size.trim().length > 0) : [];
+      return list.length ? [[color, list.join(", ")]] : [];
+    }),
+  );
 }
 
 function toDetailByColor(value: unknown) {
@@ -95,7 +105,7 @@ export default function AdminProductsPage() {
   const editorDialogRef = useRef<HTMLDialogElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState({ name: "", category: "", price: "", inventoryQuantity: "", shortDescription: "", description: "", translations: {} as ProductTranslations, materials: "", dimensions: "", colors: "", sizes: "", primaryImage: "", colorImages: {} as Record<string, string>, colorPrices: {} as Record<string, string>, gallery: [] as string[], detailImagesByColor: {} as Record<string, string[]> });
+  const [draft, setDraft] = useState({ name: "", category: "", price: "", inventoryQuantity: "", shortDescription: "", description: "", translations: {} as ProductTranslations, materials: "", dimensions: "", colors: "", sizes: "", primaryImage: "", colorImages: {} as Record<string, string>, colorPrices: {} as Record<string, string>, colorSizes: {} as Record<string, string>, gallery: [] as string[], detailImagesByColor: {} as Record<string, string[]> });
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
@@ -181,6 +191,7 @@ export default function AdminProductsPage() {
     const sizes = toStringList(product.size_options);
     const colorImages = toImageMap(product.color_images);
     const colorPrices = toPriceMap(product.color_prices);
+    const colorSizes = toSizeTextMap(product.color_sizes);
     const gallery = toStringList(product.gallery);
     setCreating(false);
     setEditingId(product.id);
@@ -188,7 +199,7 @@ export default function AdminProductsPage() {
     setPendingPrimaryImages([]);
     const primaryImage = product.image_url || gallery[0] || "";
     const detailImagesByColor = toDetailByColor(product.detail_images_by_color);
-    setDraft({ name: product.name, category: product.category ?? "", price: String(product.price), inventoryQuantity: String(product.inventory_quantity ?? 0), shortDescription: product.short_description ?? "", description: product.description ?? "", translations: normalizeProductTranslations(product.translations) ?? {}, materials: materials.join(", "), dimensions: product.dimensions ?? "", colors: colors.join(", "), sizes: sizes.join(", "), primaryImage, colorImages, colorPrices, gallery: gallery.filter((image) => image !== primaryImage), detailImagesByColor });
+    setDraft({ name: product.name, category: product.category ?? "", price: String(product.price), inventoryQuantity: String(product.inventory_quantity ?? 0), shortDescription: product.short_description ?? "", description: product.description ?? "", translations: normalizeProductTranslations(product.translations) ?? {}, materials: materials.join(", "), dimensions: product.dimensions ?? "", colors: colors.join(", "), sizes: sizes.join(", "), primaryImage, colorImages, colorPrices, colorSizes, gallery: gallery.filter((image) => image !== primaryImage), detailImagesByColor });
   };
 
   const beginCreating = () => {
@@ -196,7 +207,7 @@ export default function AdminProductsPage() {
     setEditingId(null);
     setSaveError("");
     setPendingPrimaryImages([]);
-    setDraft({ name: "", category: "", price: "", inventoryQuantity: "0", shortDescription: "", description: "", translations: {}, materials: "", dimensions: "", colors: "", sizes: "", primaryImage: "", colorImages: {}, colorPrices: {}, gallery: [], detailImagesByColor: {} });
+    setDraft({ name: "", category: "", price: "", inventoryQuantity: "0", shortDescription: "", description: "", translations: {}, materials: "", dimensions: "", colors: "", sizes: "", primaryImage: "", colorImages: {}, colorPrices: {}, colorSizes: {}, gallery: [], detailImagesByColor: {} });
   };
 
   const closeEditor = () => {
@@ -329,6 +340,11 @@ export default function AdminProductsPage() {
       const sizes = toStringList(draft.sizes);
       const currentMaterials = toStringList(draft.materials);
       const currentColors = toStringList(draft.colors);
+      const colorSizes = Object.fromEntries(Object.entries(draft.colorSizes).flatMap(([color, value]) => {
+        if (!currentColors.includes(color)) return [];
+        const list = toStringList(value);
+        return list.length ? [[color, list]] : [];
+      }));
       const detailImagesByColor = Object.fromEntries(Object.entries(draft.detailImagesByColor).filter(([color]) => currentColors.includes(color)));
       const translations = Object.fromEntries((["en", "zh"] as const).map((locale) => {
         const translation = draft.translations[locale] ?? {};
@@ -338,7 +354,7 @@ export default function AdminProductsPage() {
           colors: Object.fromEntries(currentColors.flatMap((color) => translation.colors?.[color] ? [[color, translation.colors[color]]] : [])),
         }];
       })) as ProductTranslations;
-      const response = await fetch("/api/admin", { method: id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name: draft.name, category: draft.category, price: Number(draft.price), inventoryQuantity: Number(draft.inventoryQuantity), shortDescription: draft.shortDescription, description: draft.description, translations, materials: currentMaterials, dimensions: draft.dimensions, colors: currentColors, sizes, primaryImage: draft.primaryImage, colorImages: draft.colorImages, colorPrices, gallery: draft.gallery, detailImagesByColor }) });
+      const response = await fetch("/api/admin", { method: id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name: draft.name, category: draft.category, price: Number(draft.price), inventoryQuantity: Number(draft.inventoryQuantity), shortDescription: draft.shortDescription, description: draft.description, translations, materials: currentMaterials, dimensions: draft.dimensions, colors: currentColors, sizes, colorSizes, primaryImage: draft.primaryImage, colorImages: draft.colorImages, colorPrices, gallery: draft.gallery, detailImagesByColor }) });
       const data = await response.json() as { item?: AdminProduct; error?: string };
       if (!response.ok || !data.item) throw new Error(data.error ?? "商品保存失败。");
       let savedProduct = data.item;
@@ -670,7 +686,8 @@ export default function AdminProductsPage() {
           <div className="field"><label>详细描述</label><textarea rows={5} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
           <div className="field-row two-col"><div className="field"><label>材质</label><input value={draft.materials} onChange={(event) => setDraft({ ...draft, materials: event.target.value })} placeholder="用逗号分隔" /></div><div className="field"><label>颜色</label><input value={draft.colors} onChange={(event) => setDraft({ ...draft, colors: event.target.value })} placeholder="用逗号分隔" /></div></div>
           {draftColors.length > 0 ? <div className="field"><label>颜色单独价格（MXN）</label><div className="color-primary-images-grid">{draftColors.map((color) => <label className="color-primary-image" key={`${color}-price`}><span>{color}</span><input type="number" min="0.01" step="0.01" value={draft.colorPrices[color] ?? ""} placeholder={`默认 ${draft.price || "价格"}`} onChange={(event) => setDraft((current) => ({ ...current, colorPrices: { ...current.colorPrices, [color]: event.target.value } }))} /></label>)}</div></div> : null}
-          <div className="field-row two-col"><div className="field"><label>尺寸描述</label><input value={draft.dimensions} onChange={(event) => setDraft({ ...draft, dimensions: event.target.value })} placeholder="例如：长 30 × 宽 20 cm" /></div><div className="field"><label>尺码选项</label><input value={draft.sizes} onChange={(event) => setDraft({ ...draft, sizes: event.target.value })} placeholder="例如：S, M, L, XL；不适用可留空" /></div></div>
+          {draftColors.length > 0 ? <div className="field"><label>颜色单独尺码</label><p className="muted">留空则使用下方的「默认尺码选项」。例：adulto 填 S, M, L, XL, 2XL；niño 填 16, 18, 20, 22, 24, 26, 28。</p><div className="color-primary-images-grid">{draftColors.map((color) => <label className="color-primary-image" key={`${color}-sizes`}><span>{color}</span><input value={draft.colorSizes[color] ?? ""} placeholder={draft.sizes || "随默认尺码"} onChange={(event) => setDraft((current) => ({ ...current, colorSizes: { ...current.colorSizes, [color]: event.target.value } }))} /></label>)}</div></div> : null}
+          <div className="field-row two-col"><div className="field"><label>尺寸描述</label><input value={draft.dimensions} onChange={(event) => setDraft({ ...draft, dimensions: event.target.value })} placeholder="例如：长 30 × 宽 20 cm" /></div><div className="field"><label>默认尺码选项</label><input value={draft.sizes} onChange={(event) => setDraft({ ...draft, sizes: event.target.value })} placeholder="例如：S, M, L, XL；不适用可留空" /></div></div>
           <div className="field"><label>运费规则</label><p>订单商品金额低于 MXN 1,500 收取 MXN 150；达到 MXN 1,500 免运费。</p></div>
           </section>
         </dialog> : null}

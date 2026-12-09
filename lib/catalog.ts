@@ -20,6 +20,7 @@ type CatalogRow = {
   dimensions: string;
   colors: string[];
   size_options: string[] | null;
+  color_sizes: Record<string, string[]> | null;
   stock: string;
   inventory_quantity: number | null;
   shipping_fee: number | null;
@@ -76,8 +77,9 @@ export async function getCatalogCategories(): Promise<Category[]> {
 async function loadCatalogProducts(): Promise<Product[]> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return useDemoCatalog ? products : [];
-  const fields = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
+  const fields = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
   const fallbackFields = [
+    fields.replace(", color_sizes", ""),
     fields.replace(", detail_images_by_color", ""),
     fields.replace(", translations", ""),
     fields.replace(", color_prices", ""),
@@ -134,6 +136,7 @@ function mapCatalogRow(row: CatalogRow): Product {
     dimensions: row.dimensions,
     colors: row.colors,
     sizes: row.size_options ?? [],
+    colorSizes: row.color_sizes ?? {},
     stock: row.inventory_quantity === null ? row.stock : row.inventory_quantity === 0 ? "Agotado" : row.inventory_quantity <= 5 ? "Pocas unidades" : "En stock",
     inventoryQuantity: row.inventory_quantity ?? undefined,
     shippingFee: Number(row.shipping_fee ?? 0),
@@ -235,6 +238,7 @@ type CardRow = {
   short_description: string | null;
   translations?: unknown;
   size_options?: string[] | null;
+  color_sizes?: Record<string, string[]> | null;
   stock?: string | null;
   inventory_quantity?: number | null;
   image_url?: string | null;
@@ -253,6 +257,7 @@ const CARD_COLUMNS = [
   "short_description",
   "translations",
   "size_options",
+  "color_sizes",
   "stock",
   "inventory_quantity",
   "image_url",
@@ -268,7 +273,9 @@ function buildColumnSelection(columns: string[]): string {
 // 旧库可能缺少 translations 或 size_options，按「全量 → 去翻译 → 去尺码 → 都去」逐级回退。
 const CARD_SELECTIONS = [
   buildColumnSelection(CARD_COLUMNS),
+  buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "color_sizes")),
   buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "translations")),
+  buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "color_sizes" && column !== "translations")),
   buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "size_options")),
   buildColumnSelection(CARD_COLUMNS.filter((column) => column !== "translations" && column !== "size_options")),
 ];
@@ -290,6 +297,7 @@ function mapCardRow(row: CardRow): ProductCardData {
     shortDescription: row.short_description ?? "",
     translations: normalizeProductTranslations(row.translations) ?? undefined,
     sizes: row.size_options ?? [],
+    colorSizes: row.color_sizes ?? {},
     image: row.image_url || gallery[0] || "",
     stock: inventory === null || inventory === undefined
       ? (row.stock ?? "")

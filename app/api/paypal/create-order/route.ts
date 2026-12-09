@@ -112,9 +112,12 @@ export async function POST(request: Request) {
       const size = item.size?.trim() || undefined;
       return { product, color, size, price: product?.colorPrices?.[color ?? ""] ?? product?.price ?? 0, quantity: item.quantity ?? 1 };
     });
-    if (requestedItems.some((item) => !item.product
-      || (item.color && !item.product.colors.includes(item.color))
-      || (item.product.sizes?.length ? !item.size || !item.product.sizes.includes(item.size) : Boolean(item.size)))) {
+    if (requestedItems.some((item) => {
+      if (!item.product) return true;
+      if (item.color && !item.product.colors.includes(item.color)) return true;
+      const allowedSizes = (item.color ? item.product.colorSizes?.[item.color] : undefined) ?? item.product.sizes ?? [];
+      return allowedSizes.length ? !item.size || !allowedSizes.includes(item.size) : Boolean(item.size);
+    })) {
       return NextResponse.json({ error: "Uno o más productos ya no están disponibles." }, { status: 400 });
     }
     if (requestedItems.some((item) => !item.product?.databaseId)) {

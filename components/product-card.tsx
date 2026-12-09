@@ -11,6 +11,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const { t, locale } = useI18n();
   const { addToCart } = useCart();
   const isOutOfStock = product.stock.toLowerCase().includes("agotado");
+  const hasSizes = Boolean(product.sizes?.length) || Object.values(product.colorSizes ?? {}).some((sizes) => sizes.length > 0);
   const productName = translateProductField(locale, product.translations, "name", product.name);
 
   const addProduct = () => {
@@ -35,7 +36,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           {product.badge ? <span className="badge">{product.badge === "Best Seller" ? t("Más vendido") : product.badge === "Limited" ? t("Edición limitada") : product.badge}</span> : null}
         </div>
         <div className="product-card-actions">
-          {product.sizes?.length && !isOutOfStock
+          {hasSizes && !isOutOfStock
             ? <Link className="quick-add-button" href={`/products/${product.slug}`}>{t("Elegir talla")}</Link>
             : <button type="button" className="quick-add-button" onClick={addProduct} disabled={isOutOfStock}>{isOutOfStock ? t("Agotado") : t("Añadir al carrito")}</button>}
         </div>
