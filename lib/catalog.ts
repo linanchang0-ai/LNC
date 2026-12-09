@@ -150,7 +150,7 @@ function mapCatalogRow(row: CatalogRow): Product {
   };
 }
 
-const CATALOG_ROW_FIELDS = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
+const CATALOG_ROW_FIELDS = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
 
 export async function getCatalogProductBySlug(slug: string): Promise<Product | null> {
   if (!slug) return null;
@@ -159,9 +159,10 @@ export async function getCatalogProductBySlug(slug: string): Promise<Product | n
 
   const attempts = [
     CATALOG_ROW_FIELDS,
-    CATALOG_ROW_FIELDS.replace(", detail_images_by_color", ""),
-    CATALOG_ROW_FIELDS.replace(", translations", ""),
-    CATALOG_ROW_FIELDS.replace(", translations", "").replace(", detail_images_by_color", ""),
+    CATALOG_ROW_FIELDS.replace(", color_sizes", ""),
+    CATALOG_ROW_FIELDS.replace(", detail_images_by_color", "").replace(", color_sizes", ""),
+    CATALOG_ROW_FIELDS.replace(", translations", "").replace(", color_sizes", ""),
+    CATALOG_ROW_FIELDS.replace(", translations", "").replace(", detail_images_by_color", "").replace(", color_sizes", ""),
   ];
 
   for (const fields of attempts) {
