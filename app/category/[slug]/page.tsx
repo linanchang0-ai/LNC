@@ -64,7 +64,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         <p>{translate(category.label)}</p>
       </div>
 
-      {category.image ? <div className="category-card" style={{ marginBottom: 20 }}><img src={sizedImage(category.image, 900, 70)} alt={translate(category.name)} width={1200} height={600} loading="lazy" decoding="async" /></div> : null}
+      {category.image ? <div className="category-card" style={{ marginBottom: 20 }}><img src={sizedImage(category.image, 1200, 72, "cover", 774)} alt={translate(category.name)} width={1200} height={774} style={{ height: "auto" }} loading="lazy" decoding="async" /></div> : null}
 
       <CategoryProductList products={categoryProducts} popularProductIds={popularity.ids} popularityAvailable={popularity.available} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredBreadcrumb) }} />

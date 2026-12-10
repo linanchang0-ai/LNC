@@ -10,13 +10,13 @@ type ResizeMode = "cover" | "contain" | "fill";
  * 直接拉 1600px 原图（单张 300–500KB）。改走 Supabase 的 render 端点后，
  * 卡片封面只需要 30–90KB，首屏明显变快。非 Supabase 地址原样返回。
  */
-export function sizedImage(src: string, width: number, quality = 68, mode: ResizeMode = "cover"): string {
+export function sizedImage(src: string, width: number, quality = 68, mode: ResizeMode = "cover", height?: number): string {
   if (!src || !src.includes(SUPABASE_OBJECT_PATH)) return src;
   try {
     const url = new URL(src);
     url.pathname = url.pathname.replace(SUPABASE_OBJECT_PATH, SUPABASE_RENDER_PATH);
     url.searchParams.set("width", String(Math.round(width)));
-    url.searchParams.set("height", String(Math.round(width)));
+    url.searchParams.set("height", String(Math.round(height ?? width)));
     url.searchParams.set("resize", mode);
     url.searchParams.set("quality", String(quality));
     url.searchParams.set("format", "webp");
