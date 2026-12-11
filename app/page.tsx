@@ -52,7 +52,16 @@ async function Collections({ products, categories, locale }: { products: Promise
 async function FeaturedProducts({ products, locale }: { products: Promise<Product[]>; locale: Locale }) {
   const resolvedProducts = await products;
   const t = (text: string) => translateText(locale, text);
-  const featured = resolvedProducts.filter((product) => product.featured).slice(0, 30);
+  const featured = resolvedProducts
+    .filter((product) => product.featured)
+    .sort((a, b) => {
+      // 后设为精选的排最前；没有记录时间的老数据回退到上架时间倒序。
+      const featuredAt = (product: Product) => (product.featuredAt ? Date.parse(product.featuredAt) : 0);
+      const gap = featuredAt(b) - featuredAt(a);
+      if (gap !== 0) return gap;
+      return (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0);
+    })
+    .slice(0, 30);
   return (
     featured.length > 0 ? (
       <div className="product-grid">

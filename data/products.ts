@@ -36,6 +36,7 @@ export type Product = {
   inventoryQuantity?: number;
   shippingFee?: number;
   featured?: boolean;
+  featuredAt?: string | null;
   limited?: boolean;
 };
 

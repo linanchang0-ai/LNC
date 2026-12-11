@@ -395,8 +395,12 @@ export async function PATCH(request: Request) {
   }
   if (!id) return NextResponse.json({ error: "商品无效。" }, { status: 400 });
   if (!hasRole(role, ["admin", "operations"])) return NextResponse.json({ error: "未登录或无权限。" }, { status: 403 });
-  const update: { featured?: boolean; is_published?: boolean; name?: string; category?: string; price?: number; shipping_fee?: number; stock?: string; inventory_quantity?: number; image_url?: string; color_images?: Record<string, string>; color_prices?: Record<string, number>; gallery?: string[]; detail_images_by_color?: Record<string, string[]>; short_description?: string; description?: string; translations?: ProductTranslations; materials?: string[]; dimensions?: string; colors?: string[]; size_options?: string[]; color_sizes?: Record<string, string[]> } = {};
-  if (typeof featured === "boolean") update.featured = featured;
+  const update: { featured?: boolean; featured_at?: string | null; is_published?: boolean; name?: string; category?: string; price?: number; shipping_fee?: number; stock?: string; inventory_quantity?: number; image_url?: string; color_images?: Record<string, string>; color_prices?: Record<string, number>; gallery?: string[]; detail_images_by_color?: Record<string, string[]>; short_description?: string; description?: string; translations?: ProductTranslations; materials?: string[]; dimensions?: string; colors?: string[]; size_options?: string[]; color_sizes?: Record<string, string[]> } = {};
+  if (typeof featured === "boolean") {
+    update.featured = featured;
+    // 记录设为精选的时间，前台「精选商品」据此倒序（后加的排最前）。
+    update.featured_at = featured ? new Date().toISOString() : null;
+  }
   if (typeof isPublished === "boolean") update.is_published = isPublished;
   if (name !== undefined) {
     if (!name.trim()) return NextResponse.json({ error: "商品名称不能为空。" }, { status: 400 });
@@ -483,6 +487,8 @@ export async function PATCH(request: Request) {
     }
     const legacyUpdate = { ...update };
     delete legacyUpdate.color_sizes;
+    // 还没执行 featured_at 迁移的库：只更新精选状态，不写排序时间。
+    delete legacyUpdate.featured_at;
     updated = await updateOne(legacyUpdate, PRODUCT_RETURN_FIELDS_LEGACY);
   }
   const { data, error } = updated;

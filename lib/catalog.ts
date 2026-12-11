@@ -25,6 +25,7 @@ type CatalogRow = {
   inventory_quantity: number | null;
   shipping_fee: number | null;
   featured: boolean;
+  featured_at: string | null;
   limited: boolean;
   image_url: string;
   color_images: Record<string, string> | null;
@@ -77,17 +78,20 @@ export async function getCatalogCategories(): Promise<Category[]> {
 async function loadCatalogProducts(): Promise<Product[]> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return useDemoCatalog ? products : [];
-  const fields = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
+  const baseFields = "id, slug, name, category, price, old_price, short_description, description, translations, materials, dimensions, colors, size_options, color_sizes, stock, inventory_quantity, shipping_fee, featured, limited, image_url, color_images, color_prices, gallery, detail_images_by_color, is_published, created_at";
+  const fields = baseFields.replace("featured, limited", "featured, featured_at, limited");
+  // 旧库可能没有 featured_at / color_sizes / 翻译等列，按缺失程度逐级回退（featured_at 只在第一档存在）。
   const fallbackFields = [
-    fields.replace(", color_sizes", ""),
-    fields.replace(", detail_images_by_color", ""),
-    fields.replace(", translations", ""),
-    fields.replace(", color_prices", ""),
-    fields.replace(", size_options", ""),
-    fields.replace(", size_options, stock", ", stock").replace(", color_prices", ""),
-    fields.replace(", translations", "").replace(", color_prices", ""),
-    fields.replace(", translations", "").replace(", size_options", ""),
-    fields.replace(", translations", "").replace(", size_options, stock", ", stock").replace(", color_prices", ""),
+    baseFields,
+    baseFields.replace(", color_sizes", ""),
+    baseFields.replace(", detail_images_by_color", ""),
+    baseFields.replace(", translations", ""),
+    baseFields.replace(", color_prices", ""),
+    baseFields.replace(", size_options", ""),
+    baseFields.replace(", size_options, stock", ", stock").replace(", color_prices", ""),
+    baseFields.replace(", translations", "").replace(", color_prices", ""),
+    baseFields.replace(", translations", "").replace(", size_options", ""),
+    baseFields.replace(", translations", "").replace(", size_options, stock", ", stock").replace(", color_prices", ""),
   ];
   const rows: CatalogRow[] = [];
   const pageSize = 500;
@@ -141,6 +145,7 @@ function mapCatalogRow(row: CatalogRow): Product {
     inventoryQuantity: row.inventory_quantity ?? undefined,
     shippingFee: Number(row.shipping_fee ?? 0),
     featured: row.featured,
+    featuredAt: row.featured_at ?? null,
     limited: row.limited,
     image: row.image_url || row.gallery?.[0] || "",
     colorImages: row.color_images ?? {},
@@ -388,29 +393,44 @@ export async function getCatalogProductCards(query: CatalogCardQuery = {}): Prom
     return paginateDemoCards({ page, pageSize, category, price, sort });
   }
 
-  const orders: { column: string; ascending: boolean }[] =
-    sort === "price-low" ? [{ column: "price", ascending: true }]
-      : sort === "price-high" ? [{ column: "price", ascending: false }]
-        : sort === "newest" ? [{ column: "created_at", ascending: false }]
-          : [{ column: "featured", ascending: false }];
-  if (sort !== "newest") orders.push({ column: "created_at", ascending: true });
-  orders.push({ column: "id", ascending: sort !== "newest" });
+  type OrderSpec = { column: string; ascending: boolean; nullsFirst?: boolean };
+  // 「精选」排序：先精选、后设为精选的排前（featured_at 缺失的旧库回退到上架时间倒序）。
+  const buildOrders = (useFeaturedAt: boolean): OrderSpec[] => {
+    const list: OrderSpec[] =
+      sort === "price-low" ? [{ column: "price", ascending: true }]
+        : sort === "price-high" ? [{ column: "price", ascending: false }]
+          : sort === "newest" ? [{ column: "created_at", ascending: false }]
+            : [{ column: "featured", ascending: false }];
+    if (sort === "featured" && useFeaturedAt) list.push({ column: "featured_at", ascending: false, nullsFirst: false });
+    if (sort !== "newest") list.push({ column: "created_at", ascending: sort === "featured" ? false : true });
+    list.push({ column: "id", ascending: sort !== "newest" });
+    return list;
+  };
 
-  const runPage = (selection: string) => {
+  const runPage = (selection: string, useFeaturedAt: boolean) => {
     let request = supabase.from("products").select(selection, { count: "exact" }).eq("is_published", true);
     if (category) request = request.eq("category", category);
     if (price === "under-250") request = request.lt("price", 250);
     else if (price === "250-269") request = request.gte("price", 250).lt("price", 270);
     else if (price === "over-269") request = request.gte("price", 270);
-    for (const order of orders) request = request.order(order.column, { ascending: order.ascending });
+    for (const order of buildOrders(useFeaturedAt)) {
+      request = request.order(order.column, { ascending: order.ascending, nullsFirst: order.nullsFirst });
+    }
     return request.range(from, from + pageSize - 1);
   };
 
   let selectionIndex = 0;
-  let result = await runPage(CARD_SELECTIONS[selectionIndex]);
-  while (result.error?.code === "42703" && selectionIndex < CARD_SELECTIONS.length - 1) {
-    selectionIndex += 1;
-    result = await runPage(CARD_SELECTIONS[selectionIndex]);
+  let useFeaturedAt = sort === "featured";
+  let result = await runPage(CARD_SELECTIONS[selectionIndex], useFeaturedAt);
+  while (result.error?.code === "42703") {
+    if (useFeaturedAt) {
+      useFeaturedAt = false;
+    } else if (selectionIndex < CARD_SELECTIONS.length - 1) {
+      selectionIndex += 1;
+    } else {
+      break;
+    }
+    result = await runPage(CARD_SELECTIONS[selectionIndex], useFeaturedAt);
   }
   if (result.error) {
     console.error("Failed to load catalog product page:", result.error);
